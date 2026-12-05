@@ -54,6 +54,10 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body {
+  /* Resolve accent aliases on <body> so the inline campus theme applies. */
+  --blue: var(--accent);
+  --blue-2: var(--accent-strong);
+  --blue-soft: var(--accent-soft);
   margin: 0;
   font-family: var(--font);
   color: var(--text);
