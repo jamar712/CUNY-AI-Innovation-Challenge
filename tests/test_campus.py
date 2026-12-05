@@ -59,6 +59,18 @@ def test_campus_picker_markup(member_client):
     assert b"Search colleges" in response.data
 
 
+def test_campus_theme_follows_selection(member_client):
+    response = member_client.get("/")
+    assert response.status_code == 200
+    assert b'data-campus="BMCC"' in response.data
+    assert b'data-campus-code="BMCC"' in response.data
+
+    member_client.post("/profile/campus", data={"campus": "CCNY", "next": "/"})
+    response = member_client.get("/")
+    assert response.status_code == 200
+    assert b'data-campus="CCNY"' in response.data
+
+
 def test_campus_selection_persists(member_client, app):
     response = member_client.post(
         "/profile/campus",

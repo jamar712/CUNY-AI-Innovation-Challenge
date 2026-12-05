@@ -1,6 +1,6 @@
 # Design System
 
-CUNY ClubHub uses a warm neutral design built on the IBM Carbon Design System v11 token model, with campus-tinted chrome and school-colored actions. The sidebar and hero gradients blend the active campus primary color into a warm dark base, cards stay white over a warm white page, and match/fit badges pair color with icons and labels.
+CUNY ClubHub uses a warm neutral design built on the IBM Carbon Design System v11 token model, with campus-tinted chrome and school-colored actions. The sidebar and hero gradients blend the active campus primary color into a warm dark base, cards stay white over a warm white page, and match/fit badges pair color with icons and labels. When a student selects one of the featured colleges, navigation, heroes, primary actions, and Carbon buttons switch to that college's published brand palette.
 
 ## Design tokens
 
@@ -45,8 +45,20 @@ Campus palettes live in `app/campus_themes.py`. The selected campus injects the 
 | `--sidebar-from` / `--sidebar-to` | Campus-tinted sidebar gradient |
 | `--sidebar-glow` | Sidebar radial highlight |
 | `--hero-from` / `--hero-to` | Campus hero gradients |
+| `--cds-button-primary` | Campus primary for Carbon Web Components |
+| `--cds-button-primary-hover` | Carbon primary hover |
+| `--cds-button-primary-active` | Carbon primary active |
 
-Light brand colors such as gold and silver use darker action-safe variants while retaining the brighter color as the secondary accent. Semantic green, amber, and red remain fixed. Keyboard focus stays on Carbon `blue-60` (`--cds-focus`, `#0f62fe`) rather than the campus accent so focus remains visible and consistent against every campus surface.
+Light brand colors such as gold and silver use darker action-safe variants while retaining the brighter color as the secondary accent. Semantic green, amber, and red remain fixed. Keyboard focus stays on Carbon `blue-60` (`--cds-focus`, `#0f62fe`) rather than the campus accent so focus remains visible and consistent against every campus surface. The campus theme also emits the Carbon `--cds-button-*` tokens so vendored Carbon buttons match the selected college.
+
+These four featured colleges use their published identity colors; the remaining campuses use the generated palette in `app/campus_themes.py`.
+
+| Campus | Primary | Primary hover | Secondary |
+|---|---|---|---|
+| BMCC | `#0058a4` | `#004a8c` | `#ff6600` |
+| Baruch | `#05336b` | `#03264f` | `#ffa400` |
+| Bronx CC (BCC) | `#008375` | `#00695e` | `#ffd100` |
+| CCNY | `#7d55c7` | `#6843b0` | `#f3d03e` |
 
 ### Carbon theme map
 
