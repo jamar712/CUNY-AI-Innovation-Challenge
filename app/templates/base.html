@@ -13,7 +13,7 @@
   <script src="{{ url_for('static', filename='vendor/htmx.min.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
-<body class="app-body">
+<body class="app-body" data-campus="{{ selected_campus }}">
 <cds-skip-to-content href="#main-content">Skip to main content</cds-skip-to-content>
 {% include "components/_sprite.html" %}
 {% from "components/_ui.html" import icon, avatar, csrf_field %}

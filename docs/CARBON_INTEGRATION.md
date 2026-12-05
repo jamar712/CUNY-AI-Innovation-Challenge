@@ -156,6 +156,8 @@ Carbon uses a **16-column** responsive grid:
 
 CUNY ClubHub overrides Carbon's default cool gray / IBM blue theme with a warm neutral map. The compiled tokens are written to `app/static/vendor/carbon/theme.css` and consumed by both Carbon components and the app-level palette in `app/static/css/styles.css`.
 
+On top of that base, `data-campus` on `<body>` swaps `--campus-*` variables for BMCC, Baruch, Bronx CC, and CCNY. Carbon surfaces, borders, text, and focus stay on the warm neutral map; campus colors drive navigation, heroes, primary actions, and highlights.
+
 ```scss
 @use '@carbon/styles/scss/colors' as colors;
 @use '@carbon/styles/scss/theme' with (
@@ -177,7 +179,7 @@ CUNY ClubHub overrides Carbon's default cool gray / IBM blue theme with a warm n
 }
 ```
 
-Keep `$focus` on blue-60: blue is intentionally retained for focus so keyboard focus stays visible against warm surfaces. Rebuild with:
+Keep `$focus` on blue-60: blue is intentionally retained for focus so keyboard focus stays visible against every campus palette. Rebuild with:
 
 ```bash
 npm install --prefix tools/carbon

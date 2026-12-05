@@ -12,7 +12,7 @@ The skill is project-scoped and committed with the repository so the same Carbon
 
 ## Current status
 
-Carbon MCP is enabled in `opencode.json` and is available to OpenCode once the server is authenticated (see below). The Carbon Builder skill also remains under `.opencode/skills/carbon-builder/` as a static reference.
+Carbon MCP is enabled in `opencode.json` and authenticated in the local OpenCode environment (`opencode mcp list` reports `carbon-mcp connected`). Other checkouts still need their own IBMid sign-in (see below). The Carbon Builder skill also remains under `.opencode/skills/carbon-builder/` as a static reference.
 
 The app itself does not depend on the MCP server or IBMid at runtime: Carbon design work uses the locally vendored assets under `app/static/vendor/carbon/`.
 
@@ -41,7 +41,7 @@ OAuth credentials are stored by OpenCode outside the repository. Never commit to
 & "$env:LOCALAPPDATA\opencode\opencode-cli.exe" mcp list
 ```
 
-The skill can still be listed explicitly, but `mcp list` should report no active Carbon MCP server while MCP is disabled. The project does not require MCP for the vendored design work.
+The skill can still be listed explicitly, and `mcp list` should report `carbon-mcp connected` once authentication is complete. The project does not require MCP for the vendored design work.
 
 ## Vendored Carbon assets
 

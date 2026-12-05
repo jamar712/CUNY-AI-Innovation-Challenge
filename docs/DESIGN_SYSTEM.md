@@ -1,6 +1,6 @@
 # Design System
 
-CUNY ClubHub uses a warm neutral design built on the IBM Carbon Design System v11 token model: warm gray surfaces and text, warm-neutral primary actions, and blue-60 reserved for focus. Cards stay white over a warm white page background, with photo-like category artwork and clear match/fit badges.
+CUNY ClubHub uses a warm neutral design built on the IBM Carbon Design System v11 token model: warm gray surfaces and text, warm-neutral fallback actions, and blue-60 reserved for focus. When a student selects one of the featured colleges, the navigation, hero, primary actions, and highlights switch to that college's published brand palette. Cards stay white over a warm white page background, with photo-like category artwork and clear match/fit badges.
 
 ## Design tokens
 
@@ -8,12 +8,14 @@ The Carbon token map is the source of truth. It is defined in `tools/carbon/them
 
 | Token | Value | Use |
 |---|---|---|
-| `--navy` | `#171414` (warmGray-100) | Sidebar, dark surfaces |
-| `--navy-2` | `#272525` (warmGray-90) | Sidebar gradient |
-| `--navy-3` | `#3c3838` (warmGray-80) | Raised dark surfaces |
-| `--blue` | `var(--cds-button-primary)` → `#272525` | Primary actions, links, active accents |
-| `--blue-2` | `var(--cds-button-primary-hover)` → `#3c3838` | Primary action hover |
-| `--blue-soft` | `var(--cds-layer-01)` → `#f7f3f2` | Secondary buttons, icon tiles |
+| `--campus-primary` | `var(--cds-button-primary)` → `#272525` | Primary actions, links, active accents |
+| `--campus-primary-hover` | `var(--cds-button-primary-hover)` → `#3c3838` | Primary action hover |
+| `--campus-primary-strong` | `#171414` | Dark gradients, emphasis text |
+| `--campus-primary-soft` | `var(--cds-layer-01)` → `#f7f3f2` | Secondary buttons, icon tiles |
+| `--campus-accent` | `#565151` | Active-nav bar, hero eyebrow, accent dots on dark surfaces |
+| `--campus-accent-strong` | `#565151` | Accent icons/text on light surfaces |
+| `--campus-accent-soft` | `#e5e0df` | Accent chips, officer badges |
+| `--campus-hero-a/b/c` | warm gray ramp | Hero and dark gradient surfaces |
 | `--bg` | `var(--cds-background)` → `#faf9f8` | Page background |
 | `--surface` | `var(--cds-layer-02)` → `#ffffff` | Cards, panels |
 | `--surface-2` | `var(--cds-layer-01)` → `#f7f3f2` | Insets, hovers |
@@ -23,7 +25,19 @@ The Carbon token map is the source of truth. It is defined in `tools/carbon/them
 | `--green` | `#0f9f6e` | Fit/match success |
 | `--amber` | `#d97706` | Warnings, partial overlap |
 | `--red` | `#dc2626` | Errors, conflicts |
-| `--violet` | `#7c3aed` | Officer accents, AI badges |
+
+### Campus brand palettes
+
+The topbar campus picker sets `data-campus` on `<body>`. CSS then swaps the `--campus-*` custom properties. These four featured colleges use their published identity colors; all other campuses keep the warm neutral fallback.
+
+| Campus | Primary | Primary hover | Accent | Accent soft |
+|---|---|---|---|---|
+| BMCC | `#0058a4` | `#004a8c` | `#ff6600` | `#fff0e6` |
+| Baruch | `#05336b` | `#03264f` | `#ffa400` | `#fff3dd` |
+| Bronx CC (BCC) | `#008375` | `#00695e` | `#ffd100` | `#fff8d6` |
+| City College (CCNY) | `#7d55c7` | `#6843b0` | `#f3d03e` | `#fdf7d8` |
+
+Sources: BMCC blue PMS 293 / orange PMS 021; Baruch Blue PMS 288 / orange PMS 137; BCC green PMS 327 / gold PMS 109; CCNY purple PMS 2665C / gold PMS 129C. The matching Carbon `--cds-button-primary*` tokens are overridden too, so Carbon web-component buttons match the app controls. Surfaces, borders, and text remain on the warm Carbon map so the campus colors never reduce readability. `$focus` stays blue-60.
 
 ### Carbon theme map
 
@@ -105,7 +119,7 @@ Spacing follows an 8px base with 12/16/20/24/32px gaps. Cards use 14–22px radi
 
 ## Carbon-aligned CUNY campus picker
 
-The topbar campus selector follows the Carbon Dropdown anatomy in the shared warm neutral palette. Reference: [Carbon Dropdown guidelines](https://www.carbondesignsystem.com/components/dropdown/usage/).
+The topbar campus selector follows the Carbon Dropdown anatomy. It inherits the selected campus's primary color for its leading icon, selected row, and swatch, while field, layer, border, text, and focus tokens stay Carbon-aligned. Reference: [Carbon Dropdown guidelines](https://www.carbondesignsystem.com/components/dropdown/usage/).
 
 - Visible `Campus` label on wide screens; accessible label retained on compact screens.
 - 40px field and 40px menu options.
@@ -113,7 +127,7 @@ The topbar campus selector follows the Carbon Dropdown anatomy in the shared war
 - Carbon field background/hover/focus/selected tokens.
 - Menu elevation `0 2px 6px 0 rgba(0,0,0,.2)`.
 - Alphabetical options; selected option uses a checkmark.
-- No decorative icons inside options.
+- Brand-color swatch per option; BMCC, Baruch, Bronx CC, and CCNY use their published colors.
 - Scrollable menu with a search/filter field for the 19 undergraduate colleges.
 - "All CUNY colleges" option for cross-campus browsing.
 - Short labels in the menu; full college names are available to assistive technology and tooltips.
@@ -122,7 +136,7 @@ The topbar campus selector follows the Carbon Dropdown anatomy in the shared war
 - Focus returns to the trigger after closing.
 - Native `<noscript>` select fallback.
 
-The rest of the application uses the same warm neutral palette; the dropdown inherits the Carbon field, layer, border, text, and focus tokens.
+The rest of the application keeps the warm neutral surface palette and layers the selected campus's brand colors over it. Selecting a different college reloads the page and swaps the `data-campus` theme; "All CUNY" and unlisted colleges return to the warm neutral fallback.
 
 
 
