@@ -6,14 +6,17 @@ from typing import Iterable
 from sqlalchemy import or_, select
 
 from .ai.recommend import recommend_for_user
-from .cuny import ALL_CAMPUS
+from .cuny import DEFAULT_CAMPUS, is_valid_campus
 from .ai.schedule import evaluate_interval, evaluate_weekly
 from .extensions import db
-from .models import Club, UserPreference
+from .models import CLUB_APPROVED, Club, UserPreference
 
 
 def ensure_preferences(user) -> UserPreference:
     if user.preferences:
+        if not is_valid_campus(user.preferences.campus):
+            user.preferences.campus = DEFAULT_CAMPUS
+            db.session.commit()
         return user.preferences
     preference = UserPreference(
         user_id=user.id,
@@ -22,7 +25,7 @@ def ensure_preferences(user) -> UserPreference:
         commitment=3,
         meeting_style="Either",
         timezone="America/New_York",
-        campus="BMCC",
+        campus=DEFAULT_CAMPUS,
     )
     db.session.add(preference)
     db.session.commit()
@@ -57,7 +60,7 @@ def upcoming_events(club_ids: Iterable[int] | None = None, limit: int | None = N
 
 
 def search_clubs(query: str = "", category: str = "", campus: str = "", sort: str = "match"):
-    statement = select(Club)
+    statement = select(Club).where(Club.approval_status == CLUB_APPROVED)
     query = (query or "").strip()
     category = (category or "").strip()
     campus = (campus or "").strip()
@@ -86,14 +89,19 @@ def search_clubs(query: str = "", category: str = "", campus: str = "", sort: st
 
 
 def campus_club_ids(campus: str | None):
-    if not campus or campus == ALL_CAMPUS:
+    if not campus:
         return None
-    return [club.id for club in db.session.scalars(select(Club).where(Club.campus == campus)).all()]
+    return [
+        club.id
+        for club in db.session.scalars(
+            select(Club).where(Club.campus == campus, Club.approval_status == CLUB_APPROVED)
+        ).all()
+    ]
 
 
 def recommend(user, top_n: int = 6, campus: str | None = None):
-    statement = select(Club)
-    if campus and campus != ALL_CAMPUS:
+    statement = select(Club).where(Club.approval_status == CLUB_APPROVED)
+    if campus:
         statement = statement.where(Club.campus == campus)
     clubs = list(db.session.scalars(statement).all())
     return recommend_for_user(user, clubs, top_n=top_n)

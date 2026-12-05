@@ -17,16 +17,17 @@
     <a class="view-chip {{ 'is-active' if selected_kind == 'event' }}" href="{{ url_for('notifications.index', kind='event') }}">Events</a>
     <a class="view-chip {{ 'is-active' if selected_kind == 'announcement' }}" href="{{ url_for('notifications.index', kind='announcement') }}">Announcements</a>
   </div>
-  <form method="post" action="{{ url_for('notifications.read_all') }}">
+  <form method="post" action="{{ url_for('notifications.clear_all') }}">
     {{ csrf_field() }}
-    <button class="text-button" type="submit">{{ icon('check', 15) }} Mark all read</button>
+    <button class="text-button" type="submit">{{ icon('trash', 15) }} Clear all</button>
   </form>
 </div>
 
 <div class="panel notification-list">
   {% for item in notifications %}
   <article class="notification-row {{ 'is-unread' if not item.is_read }}">
-    <span class="notification-type {{ 'event' if item.kind == 'event' else 'announcement' }}">{{ icon('calendar' if item.kind == 'event' else 'bell', 18) }}</span>
+    {% set note_type = 'event' if item.kind == 'event' else ('club' if item.kind == 'club' else 'announcement') %}
+    <span class="notification-type {{ note_type }}">{{ icon('calendar' if item.kind == 'event' else ('shield' if item.kind == 'club' else 'bell'), 18) }}</span>
     <div class="notification-body">
       <div class="notification-title-row">
         <strong>{{ item.title }}</strong>

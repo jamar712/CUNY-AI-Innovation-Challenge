@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from datetime import datetime, time, timedelta
 
+from sqlalchemy import select
+
 from .cuny import UNDERGRADUATE_CAMPUS_CODES, campus_full_name, campus_label
 from .extensions import db
 from .models import (
@@ -22,16 +24,38 @@ from .seed_data.cuny_clubs import CUNY_CLUB_NAMES, infer_category
 
 
 CATEGORY_STYLE = {
-    "Technology": ("💻", "#2563eb", "images/club-cs.svg"),
-    "AI/ML": ("🧠", "#7c3aed", "images/club-ai.svg"),
-    "Business": ("📈", "#059669", "images/club-finance.svg"),
-    "Arts": ("🎨", "#db2777", "images/club-photo.svg"),
-    "Culture": ("🌍", "#d97706", "images/club-debate.svg"),
-    "Health": ("🌿", "#0891b2", "images/club-wellness.svg"),
-    "Service": ("🤝", "#16a34a", "images/club-green.svg"),
-    "Sports": ("🏅", "#ea580c", "images/club-sports.svg"),
-    "Gaming": ("🎮", "#7c3aed", "images/club-gaming.svg"),
-    "Other": ("✨", "#64748b", "images/club-generic.svg"),
+    "Technology": ("#2563eb", "images/club-cs.svg"),
+    "AI/ML": ("#7c3aed", "images/club-ai.svg"),
+    "Business": ("#059669", "images/club-finance.svg"),
+    "Arts": ("#db2777", "images/club-photo.svg"),
+    "Culture": ("#d97706", "images/club-debate.svg"),
+    "Health": ("#0891b2", "images/club-wellness.svg"),
+    "Service": ("#16a34a", "images/club-green.svg"),
+    "Sports": ("#ea580c", "images/club-sports.svg"),
+    "Gaming": ("#7c3aed", "images/club-gaming.svg"),
+    "Other": ("#64748b", "images/club-generic.svg"),
+}
+
+CLUB_IMAGE_OVERRIDES = {
+    ("BMCC", "Computer Programming Club"): "images/club-logos/bmcc-programming.png",
+    ("BMCC", "Business and Entrepreneurship Club"): "images/club-logos/bmcc-business.png",
+    ("BMCC", "Economics, Equality and Environment Academic Club"): "images/club-logos/bmcc-eee.png",
+    ("BMCC", "Photography Club"): "images/club-logos/bmcc-photography.png",
+    ("BMCC", "Anime Club"): "images/club-logos/bmcc-anime.png",
+    ("BMCC", "FinTech and Innovation Society"): "images/club-logos/bmcc-fintech.png",
+    ("BARUCH", "Accounting Society"): "images/club-logos/baruch-accounting.png",
+    ("BARUCH", "Actuarial Society"): "images/club-logos/baruch-actuarial.png",
+    ("BARUCH", "American Marketing Association"): "images/club-logos/baruch-marketing.png",
+    ("BARUCH", "Association for Information Systems"): "images/club-logos/baruch-ais.png",
+    ("BARUCH", "Alternative Investment Club"): "images/club-logos/baruch-alternative-investment.png",
+    ("CCNY", "American Society of Civil Engineers CCNY Student Chapter"): "images/club-logos/ccny-asce.png",
+    ("CCNY", "American Institute of Chemical Engineers"): "images/club-logos/ccny-aiche.png",
+    ("BRONX", "BCC Student Government Association"): "images/club-logos/bronx-sga.png",
+    ("BRONX", "Muslim Student Association"): "images/club-logos/bronx-msa.png",
+    ("BRONX", "African Student Association"): "images/club-logos/bronx-african-student-association.png",
+    ("BRONX", "Hip Hop Club"): "images/club-logos/bronx-hip-hop.png",
+    ("BRONX", "Phi Theta Kappa"): "images/club-logos/bronx-phi-theta-kappa.png",
+    ("BRONX", "Spoken Word Club"): "images/club-logos/bronx-spoken-word.png",
 }
 
 CATEGORY_DESCRIPTIONS = {
@@ -102,11 +126,13 @@ def _user(
     campus: str,
     *,
     officer: bool = False,
+    admin: bool = False,
 ) -> User:
     user = User(
         username=username,
         username_key=username.lower(),
         display_name=display_name,
+        is_admin=admin,
     )
     user.set_password(password)
     db.session.add(user)
@@ -141,7 +167,8 @@ def _campus_users(campus: str, campus_index: int):
 
 def _club_for(campus: str, name: str, index: int, officer: User) -> Club:
     category = infer_category(campus, name)
-    emoji, accent, image = CATEGORY_STYLE.get(category, CATEGORY_STYLE["Other"])
+    accent, category_image = CATEGORY_STYLE.get(category, CATEGORY_STYLE["Other"])
+    image = CLUB_IMAGE_OVERRIDES.get((campus, name), category_image)
     return Club(
         name=name,
         category=category,
@@ -152,11 +179,36 @@ def _club_for(campus: str, name: str, index: int, officer: User) -> Club:
         meeting_end=(datetime.combine(datetime.today(), MEETING_TIMES[index % len(MEETING_TIMES)]) + timedelta(hours=1, minutes=30)).time(),
         location=f"{CAMPUS_LOCATIONS[index % len(CAMPUS_LOCATIONS)]}, {campus_label(campus)}",
         contact_email="",
-        emoji=emoji,
         accent=accent,
         image=image,
         created_by_id=officer.id,
     )
+
+
+def sync_club_images() -> None:
+    changed = False
+    for (campus, name), image in CLUB_IMAGE_OVERRIDES.items():
+        club = db.session.scalar(
+            select(Club).where(Club.campus == campus, Club.name == name)
+        )
+        if club and club.image != image:
+            club.image = image
+            changed = True
+    if changed:
+        db.session.commit()
+
+
+def ensure_demo_admin() -> None:
+    if db.session.scalar(select(User).where(User.is_admin.is_(True))):
+        return
+    _user(
+        "admin",
+        "CUNY Administrator",
+        "Admin123!",
+        "BMCC",
+        admin=True,
+    )
+    db.session.commit()
 
 
 def seed_demo(force: bool = False) -> bool:
@@ -294,5 +346,6 @@ def seed_demo(force: bool = False) -> bool:
             )
         )
 
+    _user("admin", "CUNY Administrator", "Admin123!", "BMCC", admin=True)
     db.session.commit()
     return True

@@ -12,7 +12,7 @@
   <script type="module" src="{{ url_for('static', filename='vendor/carbon/carbon.js') }}"></script>
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
-<body class="auth-body">
+<body class="auth-body" style="{{ campus_theme_style }}">
 {% include "components/_sprite.html" %}
 {% from "components/_ui.html" import icon, csrf_field %}
 
@@ -37,8 +37,12 @@
       </div>
     </div>
     <div class="auth-campus-card">
-      <img src="{{ url_for('static', filename='images/campus-hero.svg') }}" alt="Illustrated CUNY campus">
-      <span>BMCC · Borough of Manhattan Community College</span>
+      <img src="{{ url_for('static', filename='images/campuses/' + selected_campus_photo.file) }}"
+           alt="Borough of Manhattan Community College campus" loading="eager">
+      <span>BMCC &middot; Borough of Manhattan Community College</span>
+      <a class="auth-campus-credit" href="{{ selected_campus_photo.source }}" target="_blank" rel="noopener noreferrer">
+        Photo: {{ selected_campus_photo.author }} &middot; {{ selected_campus_photo.license }}
+      </a>
     </div>
   </section>
 

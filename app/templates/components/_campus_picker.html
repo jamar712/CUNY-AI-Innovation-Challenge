@@ -1,8 +1,13 @@
 {% from "components/_ui.html" import icon, csrf_field %}
+{% if campus_locked %}
+<div class="campus-picker campus-picker-locked" aria-label="Your CUNY college: {{ selected_campus_full_name }}">
+  <span class="cds-dropdown-leading">{{ icon('building', 16) }}</span>
+  <span class="cds-dropdown-value">{{ selected_campus_label }}</span>
+</div>
+{% else %}
 <form method="post" action="{{ url_for('main.set_campus') }}" class="campus-picker" data-campus-picker>
   {{ csrf_field() }}
   <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
-  <label class="campus-picker-label" for="campusTrigger">Campus</label>
   <div class="cds-dropdown" data-campus-dropdown>
     <button
       class="cds-dropdown-trigger"
@@ -55,8 +60,7 @@
 
   <noscript>
     <style>
-      .campus-picker [data-campus-dropdown],
-      .campus-picker .campus-picker-label { display: none !important; }
+      .campus-picker [data-campus-dropdown] { display: none !important; }
       .campus-picker-noscript { display: flex !important; }
     </style>
     <span class="campus-picker-noscript">
@@ -70,3 +74,4 @@
     </span>
   </noscript>
 </form>
+{% endif %}

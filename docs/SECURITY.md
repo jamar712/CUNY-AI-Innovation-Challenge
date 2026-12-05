@@ -5,13 +5,18 @@
 - Flask-Login session authentication.
 - Usernames are normalized to lowercase for uniqueness; passwords are hashed with Werkzeug’s password hashing (scrypt by default).
 - No email is required for account creation or login.
+- Students select a CUNY college at registration; new accounts are locked to that campus.
+- Password recovery uses three predefined security questions. Answers are case-insensitive and stored only as salted hashes.
+- Recovery sessions expire after 10 minutes and allow at most five incorrect answers.
 - Login failures use a generic error message.
 - Session cookie: `HttpOnly`, `SameSite=Lax`. Set `Secure` and a production secret in deployment.
 
 ## Authorization
 
 - Every club officer action checks the current user’s `Membership.role` for that specific club.
-- Decorators/helpers: `officer_required`, `require_officer`.
+- Decorators/helpers: `officer_required`, `require_officer`, `admin_required`.
+- Administrators are restricted to the Administration workspace.
+- Locked-campus accounts cannot access other-campus clubs/events or change their campus server-side.
 - UI hiding is not sufficient; member requests receive `403` in tests.
 - Club creators become the first officer.
 - The last officer cannot be removed or demoted/leave the club.
@@ -63,7 +68,8 @@
 
 - Simulated SMS/email shows records rather than sending messages.
 - No rate limiting in the demo; add for a public deployment.
-- No admin moderation role.
+- Recovery has no email/phone fallback; users without configured questions must sign in and configure them.
+- No rate limiting on public auth routes in the local demo.
 - SQLite is not intended for high-concurrency production use.
 
 ## Checklist before deployment

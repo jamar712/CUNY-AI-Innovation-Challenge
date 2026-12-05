@@ -5,13 +5,14 @@
   <strong>Notifications</strong>
   <form method="post" action="{{ url_for('notifications.read_all') }}" hx-post="{{ url_for('notifications.read_all') }}" hx-target="#notificationPanel" hx-swap="innerHTML">
     {{ csrf_field() }}
-    <button class="text-button" type="submit">Mark all read</button>
+    <button class="text-button" type="submit">{{ icon('check', 15) }} Read all</button>
   </form>
 </div>
 <div class="notification-panel-list">
   {% for item in notifications %}
   <div class="notification-panel-item {{ 'is-unread' if not item.is_read }}">
-    <span class="notification-type {{ 'event' if item.kind == 'event' else 'announcement' }}">{{ icon('calendar' if item.kind == 'event' else 'bell', 15) }}</span>
+    {% set note_type = 'event' if item.kind == 'event' else ('club' if item.kind == 'club' else 'announcement') %}
+    <span class="notification-type {{ note_type }}">{{ icon('calendar' if item.kind == 'event' else ('shield' if item.kind == 'club' else 'bell'), 15) }}</span>
     <div>
       <strong>{{ item.title }}</strong>
       <p>{{ item.body|truncate(90, true) }}</p>

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from flask import (
@@ -22,7 +22,7 @@ from werkzeug.utils import secure_filename
 from .ai.ocr import ExtractionError, extract_flyer, validate_upload
 from .auth.decorators import require_officer
 from .extensions import db
-from .forms import FlyerUploadForm, ReviewExtractionForm
+from .forms import FlyerUploadForm, OfficerEventForm, ReviewExtractionForm
 from .models import Club, Event, FlyerExtraction, Notification
 from .notifications.service import notify_event
 
@@ -69,6 +69,48 @@ def tools():
         upcoming_count=upcoming,
         outbox_count=outbox_count or 0,
     )
+
+
+@officer_bp.route("/events/new", methods=["GET", "POST"])
+@login_required
+def create_event():
+    clubs = officer_clubs()
+    if not clubs:
+        abort(403)
+    form = OfficerEventForm()
+    form.club_id.choices = [(club.id, f"{club.name} · {club.campus_label}") for club in clubs]
+    if request.method == "GET":
+        form.club_id.data = clubs[0].id
+        form.category.data = clubs[0].category
+        start_at = datetime.now().replace(minute=0, second=0, microsecond=0) + timedelta(days=1, hours=18)
+        form.start_at.data = start_at
+        form.end_at.data = start_at + timedelta(hours=2)
+    if form.validate_on_submit():
+        club = db.session.get(Club, form.club_id.data)
+        if not club or not current_user.is_officer_of(club.id):
+            abort(403)
+        event = Event(
+            club_id=club.id,
+            title=form.title.data.strip(),
+            description=(form.description.data or "").strip(),
+            start_at=form.start_at.data,
+            end_at=form.end_at.data,
+            location=(form.location.data or "").strip(),
+            category=(form.category.data or club.category).strip(),
+            created_by_id=current_user.id,
+        )
+        db.session.add(event)
+        db.session.commit()
+        notify_event(event)
+        db.session.commit()
+        flash(f"{event.title} is live. SMS and calendar notifications were queued.", "success")
+        return redirect(url_for("events.detail", event_id=event.id))
+    if request.method == "POST":
+        for errors in form.errors.values():
+            for error in errors:
+                flash(error, "error")
+        return render_template("officer/event_form.html", form=form, clubs=clubs), 422
+    return render_template("officer/event_form.html", form=form, clubs=clubs)
 
 
 @officer_bp.route("/flyers", methods=["GET", "POST"])

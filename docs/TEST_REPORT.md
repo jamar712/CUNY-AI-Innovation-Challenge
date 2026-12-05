@@ -4,7 +4,7 @@
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
-# 42 passed
+# 61 passed
 ```
 
 Coverage run:
@@ -17,13 +17,15 @@ Coverage run:
 
 | Area | Examples |
 |---|---|
-| Campus selection | 19 undergraduate campuses, 6 clubs each, picker markup, persistence, validation, safe redirects, campus filtering |
+| Campus selection | 19 undergraduate campuses, 6 clubs each, picker markup, persistence, validation, safe redirects, campus filtering, selected-campus hero photo, photo credits, club logo overrides |
+| Campus themes | 19 campus palettes, token completeness, WCAG contrast, sidebar tint, theme changes and fallback |
 | Copy and grammar | Pluralization, normalized club names, readable AI reasons, UTF-8 file integrity |
 | Authentication | Anonymous redirect, login/logout, bad password, registration without email, short password, duplicate username |
-| Authorization | Member blocked from officer event/announcement/tools/analytics; officer access allowed |
+| Authorization | Member blocked from officer event/announcement/tools/analytics; officer access allowed; non-admins blocked from admin routes |
+| Administration | Administration-only access, pending club requests, requester usernames, approve/deny, approvals list, locations, staff advisors, approval notifications, hidden pending clubs |
 | Clubs | Join/leave, membership persistence, last-officer protection |
-| Events | RSVP toggle, event creation, announcement creation |
-| Notifications | Settings validation, E.164 normalization, save, read-all, SMS/calendar records generated |
+| Events | RSVP toggle, officer-only event creation, printable flyer, announcement creation |
+| Notifications | Settings validation, E.164 normalization, read-all history, clear-all persistence, SMS/calendar records generated |
 | Calendar | ICS structure, Google Calendar URL, timezone and encoded fields |
 | AI | Fit/partial/conflict schedule windows, weekly fit, recommendation ranking/explanations, analytics, OCR field extraction |
 | Flyer flow | Upload, extraction draft, review page, publish event, status transition |
@@ -45,7 +47,8 @@ tests/
 ## Manual verification
 
 - Demo login as `officer` and `member`.
-- Campus picker: search, select Hunter, verify topbar/dashboard/Discover/events filter; select All CUNY; reload and confirm persistence.
+- Campus picker: search, select Hunter, verify topbar/dashboard/Discover/events filter and Hunter hero photo; reload and confirm persistence.
+- Photo credits page lists campus photos, authors, licenses, and Wikimedia Commons source links.
 - Dashboard, discover, recommendations, events, notifications, preferences, officer tools, analytics.
 - Officer creates an event/announcement; notifications generated.
 - Member joins/leaves and RSVPs.

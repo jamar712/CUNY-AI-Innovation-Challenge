@@ -22,7 +22,7 @@ CSRF: Flask-WTF. HTML forms include `csrf_token`; HTMX sends `X-CSRFToken`.
 | GET/POST | `/auth/register` | Username/password registration | Public |
 | POST | `/auth/logout` | End session | Authenticated |
 | GET | `/clubs/{id}` | Club detail | Authenticated |
-| GET/POST | `/clubs/create` | Create club; creator becomes officer | Authenticated |
+| GET/POST | `/clubs/create` | Create club with staff advisor; non-admin submissions are pending approval | Authenticated |
 | GET/POST | `/clubs/{id}/edit` | Edit club | Officer of club |
 | POST | `/clubs/{id}/delete` | Delete club | Officer of club |
 | POST | `/clubs/{id}/join` | Join club | Authenticated |
@@ -30,19 +30,25 @@ CSRF: Flask-WTF. HTML forms include `csrf_token`; HTMX sends `X-CSRFToken`.
 | POST | `/clubs/{id}/members` | Add member by username | Officer |
 | POST | `/clubs/{id}/members/{membershipId}/remove` | Remove member | Officer |
 | POST | `/clubs/{id}/members/{membershipId}/role` | Toggle member/officer | Officer |
-| POST | `/clubs/{id}/events` | Create event + notifications | Officer |
+| GET/POST | `/officer/events/new` | Create event for an officer club + notifications | Officer |
 | POST | `/clubs/{id}/announcements` | Post announcement + SMS | Officer |
 | GET | `/events/` | Upcoming/my/past events | Authenticated |
 | GET | `/events/{id}` | Event detail | Authenticated |
 | POST | `/events/{id}/rsvp` | Toggle RSVP | Authenticated |
 | GET | `/events/{id}/calendar.ics` | Download ICS | Authenticated |
 | GET | `/events/{id}/google-calendar` | Redirect to Google Calendar template | Authenticated |
-| GET | `/notifications/` | Notification history, optional `?kind=event|announcement` | Owner |
+| GET | `/events/{id}/flyer` | Printable officer event flyer | Officer |
+| GET | `/notifications/` | Notification history, optional `?kind=event|announcement`; club decisions appear in All | Owner |
 | GET | `/notifications/panel` | Bell dropdown fragment | Owner |
 | POST | `/notifications/{id}/read` | Mark one read | Owner |
-| POST | `/notifications/read-all` | Mark all read | Owner |
+| POST | `/notifications/read-all` | Mark all notifications read while keeping history | Owner |
+| POST | `/notifications/clear-all` | Delete all notifications | Owner |
 | GET/POST | `/notifications/settings` | SMS/calendar-email preferences | Owner |
 | GET | `/officer/tools` | Officer dashboard | Officer |
+| GET | `/admin/club-requests` | Pending club-request queue | Administrator |
+| POST | `/admin/club-requests/{id}/approve` | Approve club and notify creator | Administrator |
+| POST | `/admin/club-requests/{id}/deny` | Deny club and notify creator | Administrator |
+| GET | `/admin/approved-clubs` | Approved clubs, locations, and staff advisors | Administrator |
 | GET/POST | `/officer/flyers` | Upload flyer for OCR | Officer |
 | GET/POST | `/officer/flyers/{id}` | Review extraction and publish | Owning officer |
 | GET | `/officer/flyers/{id}/preview` | Preview uploaded source file | Owning officer |
@@ -79,10 +85,21 @@ Fields: `username` (3–20 chars, letters/numbers/_/-), `password` (min 8), `con
 
 ### Campus selection
 `POST /profile/campus` fields: `campus`, `next`.
-- Valid codes are the 19 undergraduate colleges plus `ALL`.
+- Valid codes are the 19 undergraduate colleges.
 - `next` must be a safe relative path.
 - Selection persists to `UserPreference.campus`.
-- Dashboard, Discover, recommendations, and events filter to the selected campus; `ALL` shows CUNY-wide content.
+- Locked accounts reject campus changes server-side.
+- Dashboard, Discover, recommendations, and events filter to the selected campus.
+- Direct access to other-campus clubs, events, RSVPs, and calendar routes is blocked for locked accounts.
+
+### Password recovery
+- `POST /auth/forgot-password` ? start recovery by username.
+- `GET/POST /auth/recover/question` ? answer one randomly selected question.
+- `POST /auth/recover/refresh` ? show a different question once.
+- `GET/POST /auth/reset-password` ? set a new password after verification.
+- `GET/POST /profile/security` ? configure or replace three recovery questions.
+- Recovery session state is temporary; answers are never stored in the session.
+- Recovery sessions expire after 10 minutes and allow at most 5 incorrect answers.
 
 ### Login
 Fields: `username`, `password`, optional `remember`.
@@ -98,7 +115,15 @@ Fields: `sms_opt_in`, `phone`, `calendar_email_opt_in`, `email`, `event_alerts`,
 `multipart/form-data`: `club_id`, `file` (PNG/JPEG/WEBP/PDF, max 10 MB).
 
 ### Event
-`title`, `description`, `start_at`, `end_at`, `location`, `category`. End must be after start.
+`title`, `description`, `start_at`, `end_at`, `location`, `category`. End must be after start. Officer event creation requires a `club_id` selected from clubs the user officiates.
+
+### Club approval
+- Clubs store `advisor_name`, `advisor_email`, and optional `advisor_department`.
+- Non-admin submissions start with `approval_status = PENDING`.
+- Admin-created clubs start with `approval_status = APPROVED`.
+- Approve/deny sets `reviewed_at` and `reviewed_by_id`.
+- Pending and denied clubs are excluded from Discover, recommendations, and public event listings.
+- Approve/deny creates an in-app notification with `kind = club` for the club creator.
 
 ## Internal AI contracts
 

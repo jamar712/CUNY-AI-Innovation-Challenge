@@ -6,7 +6,7 @@
   <div class="hero-overlay"></div>
   <div class="hero-content">
     <p class="eyebrow light">CUNY ClubHub · {{ selected_campus_label }}</p>
-    <h1>Welcome back, {{ current_user.display_name.split()[0] }} <span aria-hidden="true">👋</span></h1>
+    <h1>Welcome back, {{ current_user.display_name.split()[0] }}</h1>
     <p>Discover clubs, events, and opportunities across CUNY that match your interests, schedule, and goals.</p>
     <div class="hero-tags">
       {% for interest in preferences.interest_list[:3] %}
@@ -21,9 +21,20 @@
       <span class="hero-mini-stat">{{ recommendations|length }} {{ recommendations|length|pluralize('match') }}</span>
     </div>
   </div>
-  <div class="hero-art" aria-hidden="true">
+  <div class="hero-art">
+    {% if selected_campus_photo %}
+    <img src="{{ url_for('static', filename='images/campuses/' + selected_campus_photo.file) }}"
+         alt="" loading="eager" fetchpriority="high">
+    {% else %}
     <img src="{{ url_for('static', filename='images/campus-hero.svg') }}" alt="">
+    {% endif %}
   </div>
+  {% if selected_campus_photo %}
+  <a class="hero-photo-credit" href="{{ url_for('main.credits') }}#campus-{{ selected_campus|lower }}">
+    <span>Photo: {{ selected_campus_photo.author }}</span>
+    <span>{{ selected_campus_photo.license }}</span>
+  </a>
+  {% endif %}
 </section>
 
 <div class="stat-strip">

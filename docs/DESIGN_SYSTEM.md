@@ -1,29 +1,52 @@
 # Design System
 
-CUNY ClubHub uses a warm neutral design built on the IBM Carbon Design System v11 token model: warm gray surfaces and text, warm-neutral primary actions, and blue-60 reserved for focus. Cards stay white over a warm white page background, with photo-like category artwork and clear match/fit badges.
+CUNY ClubHub uses a warm neutral design built on the IBM Carbon Design System v11 token model, with campus-tinted chrome and school-colored actions. The sidebar and hero gradients blend the active campus primary color into a warm dark base, cards stay white over a warm white page, and match/fit badges pair color with icons and labels.
 
 ## Design tokens
 
 The Carbon token map is the source of truth. It is defined in `tools/carbon/theme.scss` and compiled to `app/static/vendor/carbon/theme.css`. The app-level tokens below reference those Carbon custom properties, with the literal value shown as a fallback.
 
+### Warm neutral base
+
 | Token | Value | Use |
 |---|---|---|
-| `--navy` | `#171414` (warmGray-100) | Sidebar, dark surfaces |
-| `--navy-2` | `#272525` (warmGray-90) | Sidebar gradient |
-| `--navy-3` | `#3c3838` (warmGray-80) | Raised dark surfaces |
-| `--blue` | `var(--cds-button-primary)` → `#272525` | Primary actions, links, active accents |
-| `--blue-2` | `var(--cds-button-primary-hover)` → `#3c3838` | Primary action hover |
-| `--blue-soft` | `var(--cds-layer-01)` → `#f7f3f2` | Secondary buttons, icon tiles |
+| `--navy` | `#171414` (warmGray-100) | Dark warm base for campus sidebar blends |
+| `--navy-2` | `#272525` (warmGray-90) | Raised dark surfaces |
+| `--navy-3` | `#3c3838` (warmGray-80) | Secondary dark surfaces |
 | `--bg` | `var(--cds-background)` → `#faf9f8` | Page background |
 | `--surface` | `var(--cds-layer-02)` → `#ffffff` | Cards, panels |
 | `--surface-2` | `var(--cds-layer-01)` → `#f7f3f2` | Insets, hovers |
 | `--text` | `var(--cds-text-primary)` → `#171414` | Primary text |
 | `--muted` | `var(--cds-text-secondary)` → `#565151` | Metadata |
+| `--muted-2` | `var(--cds-text-helper)` → `#726e6e` | Helper text |
 | `--border` | `var(--cds-border-subtle-01)` → `#e5e0df` | Borders and dividers |
+| `--border-strong` | `#cac5c4` (warmGray-30) | Strong dividers |
 | `--green` | `#0f9f6e` | Fit/match success |
 | `--amber` | `#d97706` | Warnings, partial overlap |
 | `--red` | `#dc2626` | Errors, conflicts |
 | `--violet` | `#7c3aed` | Officer accents, AI badges |
+
+### Campus accent system
+
+Campus palettes live in `app/campus_themes.py`. The selected campus injects the accent tokens below onto the page body, so actions, active navigation, hero gradients, and sidebar tints reflect the student's school.
+
+| Token | Use |
+|---|---|
+| `--accent` | Campus primary actions, active nav |
+| `--accent-strong` | Hover and selected states |
+| `--accent-soft` | Secondary buttons, icon tiles |
+| `--accent-wash` | Accent-tinted surfaces |
+| `--accent-border` | Accent-tinted borders |
+| `--accent-ink` | Text on soft accent surfaces |
+| `--accent-glow` | Accent shadows |
+| `--accent-selection` | Text selection |
+| `--secondary` | Campus secondary accent |
+| `--on-accent` | Text on accent-colored controls |
+| `--sidebar-from` / `--sidebar-to` | Campus-tinted sidebar gradient |
+| `--sidebar-glow` | Sidebar radial highlight |
+| `--hero-from` / `--hero-to` | Campus hero gradients |
+
+Light brand colors such as gold and silver use darker action-safe variants while retaining the brighter color as the secondary accent. Semantic green, amber, and red remain fixed. Keyboard focus stays on Carbon `blue-60` (`--cds-focus`, `#0f62fe`) rather than the campus accent so focus remains visible and consistent against every campus surface.
 
 ### Carbon theme map
 
@@ -61,7 +84,7 @@ Spacing follows an 8px base with 12/16/20/24/32px gaps. Cards use 14–22px radi
 - **Desktop:** fixed 274px sidebar; sticky topbar; content max-width 1540px; dashboard with a main column and 330px right rail.
 - **Tablet:** sidebars and rails stack; club grids move to two columns.
 - **Mobile:** off-canvas sidebar drawer; fixed bottom navigation; single-column cards; shorter hero; modals become near-full-width.
-- **Auth:** split navy-branded panel and white form panel on desktop; compact brand header and form on mobile.
+- **Auth:** split campus-branded panel and white form panel on desktop; compact brand header and form on mobile.
 
 ## Core components
 
@@ -115,7 +138,6 @@ The topbar campus selector follows the Carbon Dropdown anatomy in the shared war
 - Alphabetical options; selected option uses a checkmark.
 - No decorative icons inside options.
 - Scrollable menu with a search/filter field for the 19 undergraduate colleges.
-- "All CUNY colleges" option for cross-campus browsing.
 - Short labels in the menu; full college names are available to assistive technology and tooltips.
 - Desktop menu is anchored to the field; mobile menu becomes a fixed sheet.
 - Keyboard support: Enter/Space/Down opens, Up/Down navigates, Home/End jumps, Enter selects, Esc closes, Tab closes.
@@ -123,8 +145,6 @@ The topbar campus selector follows the Carbon Dropdown anatomy in the shared war
 - Native `<noscript>` select fallback.
 
 The rest of the application uses the same warm neutral palette; the dropdown inherits the Carbon field, layer, border, text, and focus tokens.
-
-
 
 ## Locally vendored Carbon components
 

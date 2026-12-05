@@ -22,7 +22,8 @@ def client(app):
 
 
 @pytest.fixture()
-def member_client(client):
+def member_client(app):
+    client = app.test_client()
     response = client.post(
         "/auth/login", data={"username": "member", "password": "Member123!"}
     )
@@ -31,9 +32,20 @@ def member_client(client):
 
 
 @pytest.fixture()
-def officer_client(client):
+def officer_client(app):
+    client = app.test_client()
     response = client.post(
         "/auth/login", data={"username": "officer", "password": "Officer123!"}
+    )
+    assert response.status_code == 302
+    return client
+
+
+@pytest.fixture()
+def admin_client(app):
+    client = app.test_client()
+    response = client.post(
+        "/auth/login", data={"username": "admin", "password": "Admin123!"}
     )
     assert response.status_code == 302
     return client

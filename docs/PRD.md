@@ -28,13 +28,30 @@ Club information is scattered across flyers, emails, and campus websites. Studen
 
 ### Accounts
 - Unique username + password; no email required for login.
+- Students select their CUNY college at registration and are locked to that campus.
+- Three security questions provide password recovery without email or phone collection.
+- Global CUNY Administrator role for club-request review.
 - The selected CUNY college is stored on the user profile.
 - Case-insensitive username uniqueness.
 - Optional display name, phone, and calendar email.
 - Per-club Member/Officer roles.
 
+### Club governance
+- Non-admin club submissions remain pending until approved by a CUNY administrator.
+- Administrators see requester usernames in **Club requests** and can approve or deny.
+- Approval/rejection sends an in-app notification to the creator.
+- Administrators have a dedicated Administration-only workspace with Club requests and Approved clubs.
+- Club creation collects a staff advisor name, email, and optional department.
+- Pending and denied clubs stay hidden from Discover and recommendations.
+
+### Account recovery
+- Three predefined questions are configured at signup and can be replaced from Account security.
+- Answers are case-insensitive and stored only as salted hashes.
+- Users may answer one random question, with a one-time question refresh.
+- Five failed attempts or a 10-minute expiry ends the recovery session.
+
 ### Discovery
-- Carbon-aligned CUNY college picker with 19 undergraduate colleges and All CUNY.
+- Carbon-aligned CUNY college picker with all 19 undergraduate colleges.
 - Selected college persists and filters dashboard recommendations, Discover, and events.
 - Search and filter by category/campus.
 - Personalized match percentage and explanation factors.

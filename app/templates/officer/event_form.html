@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "components/_ui.html" import icon %}
+{% block title %}Create event · CUNY ClubHub{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <p class="eyebrow">{{ icon('shield', 14) }} Officer tools</p>
+  <h1>Create event</h1>
+  <p>Publish an event for a club you lead. Members who opt in will receive SMS and calendar notifications.</p>
+</div>
+
+<section class="panel">
+  <form method="post" action="{{ url_for('officer.create_event') }}" class="stack-form">
+    {{ form.hidden_tag() }}
+    <label class="field">
+      <span class="field-label">Club</span>
+      {{ form.club_id(class_="input") }}
+    </label>
+    <label class="field">
+      <span class="field-label">Event title</span>
+      {{ form.title(class_="input", placeholder="What is happening?") }}
+    </label>
+    <label class="field">
+      <span class="field-label">Description</span>
+      {{ form.description(class_="input textarea", rows=4, placeholder="Share what members can expect.") }}
+    </label>
+    <div class="form-grid-2">
+      <label class="field">
+        <span class="field-label">Starts</span>
+        {{ form.start_at(class_="input", type="datetime-local") }}
+      </label>
+      <label class="field">
+        <span class="field-label">Ends</span>
+        {{ form.end_at(class_="input", type="datetime-local") }}
+      </label>
+    </div>
+    <div class="form-grid-2">
+      <label class="field">
+        <span class="field-label">Location</span>
+        {{ form.location(class_="input", placeholder="Room, building, or online") }}
+      </label>
+      <label class="field">
+        <span class="field-label">Category</span>
+        {{ form.category(class_="input") }}
+      </label>
+    </div>
+    <p class="form-note">{{ icon('phone', 15) }} Publishing queues SMS alerts and calendar-email records for opted-in members.</p>
+    <div class="form-actions">
+      <a class="button button-ghost" href="{{ url_for('officer.tools') }}">Cancel</a>
+      <cds-button type="submit" kind="primary">Publish event</cds-button>
+    </div>
+  </form>
+</section>
+{% endblock %}

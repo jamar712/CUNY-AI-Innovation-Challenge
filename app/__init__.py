@@ -9,10 +9,12 @@ from flask_login import current_user
 from sqlalchemy import func, select
 
 from .config import Config
-from .cuny import ALL_CAMPUS, campus_label, campus_options
+from .campus_images import campus_hero_photo
+from .campus_themes import campus_theme, theme_style
+from .cuny import campus_full_name, campus_label, campus_options, resolved_campus
 from .extensions import csrf, db, login_manager, migrate
-from .models import Club, Notification
-from .schema import ensure_campus_column
+from .models import CLUB_APPROVED, CLUB_PENDING, Club, Notification
+from .schema import clear_club_emojis, ensure_admin_and_approval_columns, ensure_campus_column
 from .utils import day_label, format_date, format_datetime, format_time, is_htmx, pluralize, relative_time
 
 
@@ -32,6 +34,7 @@ def create_app(config_object: type[Config] | None = None) -> Flask:
     login_manager.login_message = "Please sign in to continue."
     login_manager.login_message_category = "info"
 
+    from .admin_routes import admin_bp
     from .auth.routes import auth_bp
     from .clubs.routes import clubs_bp
     from .events.routes import events_bp
@@ -45,6 +48,7 @@ def create_app(config_object: type[Config] | None = None) -> Flask:
     app.register_blueprint(events_bp)
     app.register_blueprint(notifications_bp)
     app.register_blueprint(officer_bp)
+    app.register_blueprint(admin_bp)
 
     @app.template_filter("time")
     def _time_filter(value):
@@ -76,17 +80,23 @@ def create_app(config_object: type[Config] | None = None) -> Flask:
 
     @app.context_processor
     def inject_app_context():
+        default_theme = campus_theme("BMCC")
         context = {
             "unread_notification_count": 0,
             "my_clubs_count": 0,
             "officer_club_count": 0,
+            "pending_club_count": 0,
+            "approved_club_count": 0,
             "nav_clubs": [],
             "current_year": datetime.now().year,
             "selected_campus": "BMCC",
             "selected_campus_label": "BMCC",
             "selected_campus_full_name": "Borough of Manhattan Community College",
+            "selected_campus_photo": campus_hero_photo("BMCC"),
+            "campus_locked": False,
+            "campus_theme": default_theme,
+            "campus_theme_style": theme_style(default_theme),
             "campus_options": campus_options(),
-            "all_campus_code": ALL_CAMPUS,
         }
         if current_user.is_authenticated:
             unread = db.session.scalar(
@@ -98,25 +108,49 @@ def create_app(config_object: type[Config] | None = None) -> Flask:
             clubs = db.session.scalars(
                 select(Club).where(Club.id.in_(current_user.member_club_ids or [-1])).order_by(Club.name)
             ).all()
+            selected_campus = resolved_campus(
+                current_user.preferences.campus if current_user.preferences else None
+            )
+            selected_theme = campus_theme(selected_campus)
+            pending_clubs = 0
+            approved_clubs = 0
+            if current_user.is_admin:
+                pending_clubs = db.session.scalar(
+                    select(func.count(Club.id)).where(Club.approval_status == CLUB_PENDING)
+                ) or 0
+                approved_clubs = db.session.scalar(
+                    select(func.count(Club.id)).where(Club.approval_status == CLUB_APPROVED)
+                ) or 0
             context.update(
                 {
                     "unread_notification_count": unread or 0,
                     "my_clubs_count": len(current_user.member_club_ids),
                     "officer_club_count": len(current_user.officer_club_ids),
+                    "pending_club_count": pending_clubs,
+                    "approved_club_count": approved_clubs,
                     "nav_clubs": clubs,
                     "current_year": datetime.now().year,
-                    "selected_campus": (current_user.preferences.campus or "BMCC") if current_user.preferences else "BMCC",
-                    "selected_campus_label": campus_label(
-                        (current_user.preferences.campus or "BMCC") if current_user.preferences else "BMCC"
+                    "selected_campus": selected_campus,
+                    "selected_campus_label": campus_label(selected_campus),
+                    "selected_campus_full_name": campus_full_name(selected_campus),
+                    "selected_campus_photo": campus_hero_photo(selected_campus),
+                    "campus_locked": bool(
+                        current_user.preferences and current_user.preferences.campus_locked
                     ),
-                    "selected_campus_full_name": (
-                        current_user.preferences.campus_full_name
-                        if current_user.preferences
-                        else "Borough of Manhattan Community College"
-                    ),
+                    "campus_theme": selected_theme,
+                    "campus_theme_style": theme_style(selected_theme),
                 }
             )
         return context
+
+    @app.before_request
+    def restrict_admin_access():
+        if not current_user.is_authenticated or not current_user.is_admin:
+            return None
+        endpoint = request.endpoint or ""
+        if endpoint.startswith("admin.") or endpoint in {"auth.logout", "static"}:
+            return None
+        return redirect(url_for("admin.club_requests"))
 
     @login_manager.unauthorized_handler
     def unauthorized():
@@ -176,9 +210,15 @@ def create_app(config_object: type[Config] | None = None) -> Flask:
     with app.app_context():
         db.create_all()
         ensure_campus_column()
+        ensure_admin_and_approval_columns()
+        clear_club_emojis()
         if app.config.get("AUTO_SEED"):
             from .seed import seed_demo
 
             seed_demo()
+        from .seed import ensure_demo_admin, sync_club_images
+
+        ensure_demo_admin()
+        sync_club_images()
 
     return app

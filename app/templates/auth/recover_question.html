@@ -1,0 +1,31 @@
+{% extends "auth_base.html" %}
+{% from "components/_ui.html" import icon %}
+{% block title %}Answer recovery question · CUNY ClubHub{% endblock %}
+{% block content %}
+<div class="auth-card-head">
+  <span class="auth-icon-badge">{{ icon('shield', 22) }}</span>
+  <h2>Answer your recovery question</h2>
+  <p>Answers are not case sensitive.</p>
+</div>
+
+<div class="security-question-prompt">{{ question }}</div>
+
+<form method="post" class="stack-form" novalidate>
+  {{ form.hidden_tag() }}
+  <label class="field">
+    <span class="field-label">Answer</span>
+    {{ form.answer(class_="input", placeholder="Your answer", autocomplete="off", autofocus=true) }}
+    {% for error in form.answer.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+  </label>
+  <cds-button class="carbon-auth-button" type="submit" kind="primary" size="lg">Continue</cds-button>
+</form>
+
+{% if refreshes_left %}
+<form method="post" action="{{ url_for('auth.refresh_recovery_question') }}">
+  {{ form.hidden_tag() }}
+  <button class="text-button" type="submit">Show a different question</button>
+</form>
+{% endif %}
+
+<p class="auth-switch"><a href="{{ url_for('auth.forgot_password') }}">Start over</a></p>
+{% endblock %}

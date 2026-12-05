@@ -8,7 +8,12 @@ from ..extensions import db
 from ..forms import NotificationSettingsForm
 from ..models import Notification
 from ..utils import is_htmx
-from .service import ensure_notification_preferences, mark_all_read, mark_read
+from .service import (
+    clear_all_notifications,
+    ensure_notification_preferences,
+    mark_all_read,
+    mark_read,
+)
 
 
 notifications_bp = Blueprint("notifications", __name__, url_prefix="/notifications")
@@ -36,7 +41,7 @@ def index():
 def panel():
     notifications = db.session.scalars(
         select(Notification)
-        .where(Notification.user_id == current_user.id)
+        .where(Notification.user_id == current_user.id, Notification.read_at.is_(None))
         .order_by(Notification.created_at.desc())
         .limit(6)
     ).all()
@@ -52,7 +57,7 @@ def read(notification_id: int):
     if is_htmx():
         notifications = db.session.scalars(
             select(Notification)
-            .where(Notification.user_id == current_user.id)
+            .where(Notification.user_id == current_user.id, Notification.read_at.is_(None))
             .order_by(Notification.created_at.desc())
             .limit(6)
         ).all()
@@ -67,6 +72,16 @@ def read_all():
     if is_htmx():
         return render_template("notifications/_panel.html", notifications=[])
     flash("All notifications marked as read.", "success")
+    return redirect(url_for("notifications.index"))
+
+
+@notifications_bp.post("/clear-all")
+@login_required
+def clear_all():
+    clear_all_notifications(current_user)
+    if is_htmx():
+        return render_template("notifications/_panel.html", notifications=[])
+    flash("All notifications cleared.", "success")
     return redirect(url_for("notifications.index"))
 
 

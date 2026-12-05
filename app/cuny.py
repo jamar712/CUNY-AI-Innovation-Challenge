@@ -5,12 +5,11 @@ from __future__ import annotations
 from collections import OrderedDict
 
 
-ALL_CAMPUS = "ALL"
+DEFAULT_CAMPUS = "BMCC"
 
-# Order: All CUNY first, then alphabetically by short label for the Carbon menu.
+# Order: alphabetically by short label for the Carbon menu.
 CUNY_CAMPUSES: "OrderedDict[str, dict[str, str]]" = OrderedDict(
     [
-        (ALL_CAMPUS, {"short": "All CUNY", "full": "All CUNY colleges", "group": "all"}),
         ("BARUCH", {"short": "Baruch", "full": "Baruch College", "group": "senior"}),
         ("BMCC", {"short": "BMCC", "full": "Borough of Manhattan Community College", "group": "community"}),
         ("BRONX", {"short": "Bronx CC", "full": "Bronx Community College", "group": "community"}),
@@ -33,7 +32,7 @@ CUNY_CAMPUSES: "OrderedDict[str, dict[str, str]]" = OrderedDict(
     ]
 )
 
-UNDERGRADUATE_CAMPUS_CODES = tuple(code for code in CUNY_CAMPUSES if code != ALL_CAMPUS)
+UNDERGRADUATE_CAMPUS_CODES = tuple(CUNY_CAMPUSES.keys())
 CAMPUS_CODES = tuple(CUNY_CAMPUSES.keys())
 
 # Directory "College" values map to our campus codes.
@@ -71,6 +70,10 @@ def campus_full_name(code: str | None, fallback: str = "Borough of Manhattan Com
 
 def is_valid_campus(code: str | None) -> bool:
     return bool(code) and code in CUNY_CAMPUSES
+
+
+def resolved_campus(code: str | None) -> str:
+    return code if is_valid_campus(code) else DEFAULT_CAMPUS
 
 
 def campus_options() -> list[dict[str, str]]:

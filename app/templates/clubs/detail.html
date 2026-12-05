@@ -2,6 +2,16 @@
 {% from "components/_ui.html" import icon, avatar, empty_state, fit_badge, csrf_field %}
 {% block title %}{{ club.name }} · CUNY ClubHub{% endblock %}
 {% block content %}
+{% if not club.is_approved %}
+<div class="warning-note">
+  {{ icon('info', 17) }}
+  {% if club.is_denied %}
+  This club request was not approved. It is hidden from Discover.
+  {% else %}
+  This club is awaiting CUNY administrator approval. It will appear in Discover after approval.
+  {% endif %}
+</div>
+{% endif %}
 <section class="club-hero" style="--accent: {{ club.accent }}">
   <div class="club-hero-copy">
     <div class="club-hero-badges">
@@ -32,9 +42,6 @@
     <section class="panel">
       <div class="section-head">
         <div><p class="eyebrow">{{ icon('calendar', 14) }} What's next</p><h2>Upcoming events</h2></div>
-        {% if officer_view %}
-        <button class="button button-soft button-sm" type="button" data-dialog-open="createEventDialog">{{ icon('plus', 15) }} Create event</button>
-        {% endif %}
       </div>
       <div class="event-list">
         {% for event in events[:4] %}
@@ -130,30 +137,6 @@
 </div>
 
 {% if officer_view %}
-<dialog class="modal" id="createEventDialog">
-  <div class="modal-head">
-    <div><p class="eyebrow">{{ icon('calendar', 14) }} {{ club.name }}</p><h2>Create event</h2></div>
-    <button class="icon-button" type="button" data-dialog-close aria-label="Close">{{ icon('x', 18) }}</button>
-  </div>
-  <form method="post" action="{{ url_for('clubs.create_event', club_id=club.id) }}" class="stack-form">
-    {{ event_form.hidden_tag() }}
-    <label class="field"><span class="field-label">Event title</span>{{ event_form.title(class_="input", placeholder="What is happening?") }}</label>
-    <label class="field"><span class="field-label">Description</span>{{ event_form.description(class_="input textarea", rows=3) }}</label>
-    <div class="form-grid-2">
-      <label class="field"><span class="field-label">Starts</span>{{ event_form.start_at(class_="input", type="datetime-local") }}</label>
-      <label class="field"><span class="field-label">Ends</span>{{ event_form.end_at(class_="input", type="datetime-local") }}</label>
-    </div>
-    <div class="form-grid-2">
-      <label class="field"><span class="field-label">Location</span>{{ event_form.location(class_="input") }}</label>
-      <label class="field"><span class="field-label">Category</span>{{ event_form.category(class_="input", value=club.category) }}</label>
-    </div>
-    <div class="form-actions">
-      <button class="button button-ghost" type="button" data-dialog-close>Cancel</button>
-      <cds-button type="submit" kind="primary">Publish event</cds-button>
-    </div>
-  </form>
-</dialog>
-
 <dialog class="modal" id="announcementDialog">
   <div class="modal-head">
     <div><p class="eyebrow">{{ icon('bell', 14) }} {{ club.name }}</p><h2>Post announcement</h2></div>

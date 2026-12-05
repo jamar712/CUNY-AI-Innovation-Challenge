@@ -1,0 +1,8 @@
+<nav class="admin-tabs" aria-label="Administration sections">
+  <a class="admin-tab {{ 'is-active' if request.endpoint == 'admin.club_requests' else '' }}" href="{{ url_for('admin.club_requests') }}">
+    Club requests <span class="admin-tab-count">{{ pending_club_count }}</span>
+  </a>
+  <a class="admin-tab {{ 'is-active' if request.endpoint == 'admin.approved_clubs' else '' }}" href="{{ url_for('admin.approved_clubs') }}">
+    Approved clubs <span class="admin-tab-count">{{ approved_club_count }}</span>
+  </a>
+</nav>

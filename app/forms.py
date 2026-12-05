@@ -27,6 +27,7 @@ from wtforms.validators import (
     ValidationError,
 )
 
+from .auth.security_questions import SECURITY_QUESTIONS
 from .cuny import CUNY_CAMPUSES, UNDERGRADUATE_CAMPUS_CODES
 from .extensions import db
 from .models import User
@@ -46,9 +47,39 @@ class RegisterForm(FlaskForm):
             Regexp(USERNAME_RE, message="Use 3–20 letters, numbers, underscores, or hyphens."),
         ],
     )
+    campus = SelectField(
+        "CUNY college",
+        choices=[(code, CUNY_CAMPUSES[code]["short"]) for code in UNDERGRADUATE_CAMPUS_CODES],
+        validators=[DataRequired()],
+        default="BMCC",
+    )
     password = PasswordField("Password", validators=[DataRequired(), Length(min=8, max=128)])
     confirm_password = PasswordField(
         "Confirm password", validators=[DataRequired(), EqualTo("password", message="Passwords must match.")]
+    )
+    question_1 = SelectField(
+        "Recovery question 1",
+        choices=list(SECURITY_QUESTIONS.items()),
+        validators=[DataRequired()],
+    )
+    answer_1 = PasswordField(
+        "Answer 1", validators=[DataRequired(), Length(min=2, max=120)]
+    )
+    question_2 = SelectField(
+        "Recovery question 2",
+        choices=list(SECURITY_QUESTIONS.items()),
+        validators=[DataRequired()],
+    )
+    answer_2 = PasswordField(
+        "Answer 2", validators=[DataRequired(), Length(min=2, max=120)]
+    )
+    question_3 = SelectField(
+        "Recovery question 3",
+        choices=list(SECURITY_QUESTIONS.items()),
+        validators=[DataRequired()],
+    )
+    answer_3 = PasswordField(
+        "Answer 3", validators=[DataRequired(), Length(min=2, max=120)]
     )
     submit = SubmitField("Create account")
 
@@ -57,6 +88,70 @@ class RegisterForm(FlaskForm):
         existing = db.session.scalar(select(User).where(User.username_key == key))
         if existing:
             raise ValidationError("That username is already taken.")
+
+    def validate(self, extra_validators=None):
+        if not super().validate(extra_validators):
+            return False
+        questions = {self.question_1.data, self.question_2.data, self.question_3.data}
+        if len(questions) != 3:
+            self.question_3.errors.append("Choose three different recovery questions.")
+            return False
+        return True
+
+
+class PasswordRecoveryForm(FlaskForm):
+    username = StringField("Username", validators=[DataRequired(), Length(max=32)])
+    submit = SubmitField("Continue")
+
+
+class SecurityAnswerForm(FlaskForm):
+    answer = PasswordField("Answer", validators=[DataRequired(), Length(max=120)])
+    submit = SubmitField("Continue")
+
+
+class ResetPasswordForm(FlaskForm):
+    password = PasswordField("New password", validators=[DataRequired(), Length(min=8, max=128)])
+    confirm_password = PasswordField(
+        "Confirm password", validators=[DataRequired(), EqualTo("password", message="Passwords must match.")]
+    )
+    submit = SubmitField("Reset password")
+
+
+class ProfileSecurityForm(FlaskForm):
+    question_1 = SelectField(
+        "Recovery question 1",
+        choices=list(SECURITY_QUESTIONS.items()),
+        validators=[DataRequired()],
+    )
+    answer_1 = PasswordField(
+        "Answer 1", validators=[DataRequired(), Length(min=2, max=120)]
+    )
+    question_2 = SelectField(
+        "Recovery question 2",
+        choices=list(SECURITY_QUESTIONS.items()),
+        validators=[DataRequired()],
+    )
+    answer_2 = PasswordField(
+        "Answer 2", validators=[DataRequired(), Length(min=2, max=120)]
+    )
+    question_3 = SelectField(
+        "Recovery question 3",
+        choices=list(SECURITY_QUESTIONS.items()),
+        validators=[DataRequired()],
+    )
+    answer_3 = PasswordField(
+        "Answer 3", validators=[DataRequired(), Length(min=2, max=120)]
+    )
+    submit = SubmitField("Save recovery questions")
+
+    def validate(self, extra_validators=None):
+        if not super().validate(extra_validators):
+            return False
+        questions = {self.question_1.data, self.question_2.data, self.question_3.data}
+        if len(questions) != 3:
+            self.question_3.errors.append("Choose three different recovery questions.")
+            return False
+        return True
 
 
 class LoginForm(FlaskForm):
@@ -159,7 +254,9 @@ class ClubForm(FlaskForm):
     meeting_end = TimeField("Ends", validators=[DataRequired()], default=time(20, 0))
     location = StringField("Location", validators=[Optional(), Length(max=160)])
     contact_email = StringField("Contact email", validators=[Optional(), Length(max=160), Email()])
-    emoji = StringField("Emoji", validators=[Optional(), Length(max=8)], default="💡")
+    advisor_name = StringField("Advisor name", validators=[DataRequired(), Length(max=120)])
+    advisor_email = StringField("Advisor email", validators=[DataRequired(), Length(max=160), Email()])
+    advisor_department = StringField("Department or title", validators=[Optional(), Length(max=120)])
     accent = StringField("Accent color", validators=[Optional(), Length(max=16)], default="#0b63f6")
     submit = SubmitField("Save club")
 
@@ -180,6 +277,10 @@ class EventForm(FlaskForm):
     def validate_end_at(self, field):
         if self.start_at.data and field.data and field.data <= self.start_at.data:
             raise ValidationError("End time must be after start time.")
+
+
+class OfficerEventForm(EventForm):
+    club_id = SelectField("Club", coerce=int, validators=[DataRequired()])
 
 
 class AnnouncementForm(FlaskForm):

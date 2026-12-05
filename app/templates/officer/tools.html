@@ -15,14 +15,9 @@
 </div>
 
 <div class="officer-tools-grid">
-  <a class="tool-tile featured" href="{{ url_for('officer.flyers') }}">
-    <span class="tool-icon">{{ icon('wand', 28) }}</span>
-    <span class="tool-copy"><strong>Upload Flyer (AI)</strong><p>Extract event title, date, time, location, and category from a flyer.</p></span>
-    <span class="tool-arrow">{{ icon('arrow-right', 18) }}</span>
-  </a>
-  <a class="tool-tile" href="{{ url_for('clubs.detail', club_id=clubs[0].id) }}">
+  <a class="tool-tile" href="{{ url_for('officer.create_event') }}">
     <span class="tool-icon">{{ icon('plus', 26) }}</span>
-    <span class="tool-copy"><strong>Create event</strong><p>Open your first club to publish an event and notify members.</p></span>
+    <span class="tool-copy"><strong>Create event</strong><p>Publish an event for a club you lead and notify members.</p></span>
   </a>
   <a class="tool-tile" href="{{ url_for('clubs.detail', club_id=clubs[0].id) }}">
     <span class="tool-icon">{{ icon('bell', 26) }}</span>
@@ -45,7 +40,6 @@
   <div class="officer-club-list">
     {% for club in clubs %}
     <div class="officer-club-row">
-      <span class="officer-club-emoji">{{ club.emoji }}</span>
       <div class="officer-club-copy"><strong>{{ club.name }}</strong><small>{{ club.campus_label }} · {{ club.category }} · {{ club.member_count }} {{ club.member_count|pluralize('member') }} · {{ club.meeting_label }}</small></div>
       <a class="button button-soft button-sm" href="{{ url_for('clubs.detail', club_id=club.id) }}">Manage {{ icon('chevron-right', 14) }}</a>
     </div>

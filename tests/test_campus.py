@@ -1,8 +1,13 @@
+from pathlib import Path
+
+from PIL import Image
 from sqlalchemy import select
 
+from app.campus_images import CAMPUS_PHOTO_CREDITS
 from app.cuny import CUNY_CAMPUSES, UNDERGRADUATE_CAMPUS_CODES
 from app.extensions import db
 from app.models import Club, UserPreference
+from app.seed import CLUB_IMAGE_OVERRIDES
 from app.seed_data.cuny_clubs import CUNY_CLUB_NAMES
 
 
@@ -25,13 +30,32 @@ def test_undergraduate_campus_seed_counts(app):
         assert len(CUNY_CLUB_NAMES["BMCC"]) == 6
 
 
+def test_seeded_clubs_have_no_emoji_values(app):
+    with app.app_context():
+        clubs = db.session.scalars(select(Club)).all()
+        assert clubs
+        assert all(not (club.emoji or "") for club in clubs)
+
+
+def test_club_logo_overrides(app):
+    assert len(CLUB_IMAGE_OVERRIDES) == 19
+    with app.app_context():
+        for (campus, name), image in CLUB_IMAGE_OVERRIDES.items():
+            club = db.session.scalar(
+                select(Club).where(Club.campus == campus, Club.name == name)
+            )
+            assert club is not None, f"{campus}: {name}"
+            assert club.image == image
+            assert (Path(app.root_path) / "static" / image).exists(), image
+
+
 def test_campus_picker_markup(member_client):
     response = member_client.get("/")
     assert response.status_code == 200
     assert b"data-campus-picker" in response.data
     assert b'aria-haspopup="listbox"' in response.data
     assert b"Select your CUNY college" in response.data
-    assert b"All CUNY" in response.data
+    assert b"All CUNY" not in response.data
     assert b"Search colleges" in response.data
 
 
@@ -79,14 +103,6 @@ def test_discover_filters_to_selected_campus(member_client, app):
     assert b"Hunter College" in response.data
 
 
-def test_all_cuny_shows_multiple_campuses(member_client):
-    member_client.post("/profile/campus", data={"campus": "ALL", "next": "/discover"})
-    response = member_client.get("/discover")
-    assert response.status_code == 200
-    assert b"Girls Who Code" in response.data
-    assert b"Business and Entrepreneurship Club" in response.data
-
-
 def test_events_filter_to_selected_campus(member_client, app):
     member_client.post("/profile/campus", data={"campus": "QUEENS", "next": "/events/"})
     response = member_client.get("/events/")
@@ -113,26 +129,55 @@ def test_recommendations_filter_to_selected_campus(member_client):
 
 
 def test_campus_codes_are_complete():
-    assert "ALL" in CUNY_CAMPUSES
+    assert "ALL" not in CUNY_CAMPUSES
     assert "BMCC" in CUNY_CAMPUSES
     assert "YORK" in CUNY_CAMPUSES
-    assert len(CUNY_CAMPUSES) == 20
+    assert len(CUNY_CAMPUSES) == 19
 
 
-def test_preferences_form_accepts_all_campus(member_client, app):
-    member_client.post("/profile/campus", data={"campus": "ALL", "next": "/"})
+def test_all_campus_is_rejected(member_client, app):
     response = member_client.post(
-        "/profile/preferences",
-        data={
-            "interests": "AI, Design",
-            "free_text": "Creative technology",
-            "commitment": "3",
-            "meeting_style": "Either",
-            "campus": "ALL",
-        },
-        follow_redirects=False,
+        "/profile/campus",
+        data={"campus": "ALL", "next": "/"},
+        follow_redirects=True,
     )
-    assert response.status_code == 302
+    assert response.status_code == 200
+    assert b"Choose a valid CUNY college." in response.data
     with app.app_context():
         preference = db.session.scalar(select(UserPreference).where(UserPreference.user_id == 2))
-        assert preference.campus == "ALL"
+        assert preference.campus == "BMCC"
+
+
+def test_dashboard_uses_selected_campus_photo(member_client):
+    member_client.post("/profile/campus", data={"campus": "HUNTER", "next": "/"})
+    response = member_client.get("/")
+    assert response.status_code == 200
+    assert b"images/campuses/hunter.jpg" in response.data
+    assert b"images/campuses/bmcc.jpg" not in response.data
+
+    member_client.post("/profile/campus", data={"campus": "LEHMAN", "next": "/"})
+    response = member_client.get("/")
+    assert response.status_code == 200
+    assert b"images/campuses/lehman.jpg" in response.data
+    assert b"images/campuses/hunter.jpg" not in response.data
+
+
+def test_campus_photo_assets_are_landscape(app):
+    photo_dir = Path(app.root_path) / "static" / "images" / "campuses"
+    assert len(CAMPUS_PHOTO_CREDITS) == 19
+    for code, photo in CAMPUS_PHOTO_CREDITS.items():
+        path = photo_dir / photo["file"]
+        assert path.exists(), code
+        with Image.open(path) as image:
+            assert image.width > image.height, code
+            assert image.width >= 1200, code
+
+
+def test_photo_credits_page(member_client):
+    response = member_client.get("/credits")
+    assert response.status_code == 200
+    assert b"Photo credits" in response.data
+    assert b"Wikimedia Commons" in response.data
+    assert b"Tony Hisgett" in response.data
+    assert b"Nkabouris" in response.data
+    assert b"CC BY-SA 4.0" in response.data

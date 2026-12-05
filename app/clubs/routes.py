@@ -12,22 +12,32 @@ from ..ai.schedule import evaluate_interval
 from ..auth.decorators import get_club_or_404, require_officer
 from ..events.calendar import calendar_links
 from ..extensions import db
-from ..forms import AddMemberForm, AnnouncementForm, ClubForm, EventForm
+from ..forms import AddMemberForm, AnnouncementForm, ClubForm
 from ..models import (
+    CLUB_APPROVED,
+    CLUB_PENDING,
     ROLE_MEMBER,
     ROLE_OFFICER,
     Announcement,
     Club,
-    Event,
     Membership,
     User,
 )
-from ..notifications.service import notify_announcement, notify_event
+from ..notifications.service import notify_announcement
 from ..services import availability_windows, ensure_preferences
 from ..utils import is_htmx
 
 
 clubs_bp = Blueprint("clubs", __name__, url_prefix="/clubs")
+
+
+def _campus_forbidden(club: Club) -> bool:
+    preferences = current_user.preferences
+    return bool(
+        preferences
+        and preferences.campus_locked
+        and club.campus != preferences.campus
+    )
 
 
 def _club_detail_context(club: Club) -> dict:
@@ -44,7 +54,6 @@ def _club_detail_context(club: Club) -> dict:
         "events": events,
         "event_fits": event_fits,
         "membership": membership,
-        "event_form": EventForm(),
         "announcement_form": AnnouncementForm(),
         "member_form": AddMemberForm(),
         "calendar_links": {event.id: calendar_links(event) for event in events},
@@ -66,25 +75,36 @@ def create():
         valid_codes = {code for code, _ in form.campus.choices}
         form.campus.data = preferred if preferred in valid_codes else "BMCC"
     if form.validate_on_submit():
+        preferences = ensure_preferences(current_user)
+        campus = preferences.campus if preferences.campus_locked else form.campus.data
         club = Club(
             name=form.name.data.strip(),
             category=form.category.data,
-            campus=form.campus.data,
+            campus=campus,
             description=form.description.data.strip(),
             meeting_day=form.meeting_day.data,
             meeting_start=form.meeting_start.data,
             meeting_end=form.meeting_end.data,
             location=(form.location.data or "").strip(),
             contact_email=(form.contact_email.data or "").strip(),
-            emoji=(form.emoji.data or "💡").strip(),
+            advisor_name=(form.advisor_name.data or "").strip(),
+            advisor_email=(form.advisor_email.data or "").strip(),
+            advisor_department=(form.advisor_department.data or "").strip(),
             accent=(form.accent.data or "#0b63f6").strip(),
             created_by_id=current_user.id,
+            approval_status=CLUB_APPROVED if current_user.is_admin else CLUB_PENDING,
         )
         db.session.add(club)
         db.session.flush()
         db.session.add(Membership(user_id=current_user.id, club_id=club.id, role=ROLE_OFFICER))
         db.session.commit()
-        flash(f"{club.name} was created. You are its first officer.", "success")
+        if current_user.is_admin:
+            flash(f"{club.name} was created and approved.", "success")
+        else:
+            flash(
+                f"{club.name} was submitted for review. A CUNY administrator must approve it before it appears in Discover.",
+                "success",
+            )
         return redirect(url_for("clubs.detail", club_id=club.id))
     return render_template("clubs/form.html", form=form, club=None)
 
@@ -93,6 +113,10 @@ def create():
 @login_required
 def detail(club_id: int):
     club = get_club_or_404(club_id)
+    if _campus_forbidden(club):
+        abort(404)
+    if not club.is_approved and not current_user.is_admin and not current_user.is_member_of(club.id):
+        abort(404)
     context = _club_detail_context(club)
     context["officer_view"] = current_user.is_officer_of(club.id)
     return render_template("clubs/detail.html", **context)
@@ -104,16 +128,19 @@ def edit(club_id: int):
     club = require_officer(club_id)
     form = ClubForm(obj=club)
     if form.validate_on_submit():
+        preferences = ensure_preferences(current_user)
         club.name = form.name.data.strip()
         club.category = form.category.data
-        club.campus = form.campus.data
+        club.campus = preferences.campus if preferences.campus_locked else form.campus.data
         club.description = form.description.data.strip()
         club.meeting_day = form.meeting_day.data
         club.meeting_start = form.meeting_start.data
         club.meeting_end = form.meeting_end.data
         club.location = (form.location.data or "").strip()
         club.contact_email = (form.contact_email.data or "").strip()
-        club.emoji = (form.emoji.data or "💡").strip()
+        club.advisor_name = (form.advisor_name.data or "").strip()
+        club.advisor_email = (form.advisor_email.data or "").strip()
+        club.advisor_department = (form.advisor_department.data or "").strip()
         club.accent = (form.accent.data or "#0b63f6").strip()
         db.session.commit()
         flash("Club details updated.", "success")
@@ -136,6 +163,8 @@ def delete(club_id: int):
 @login_required
 def join(club_id: int):
     club = get_club_or_404(club_id)
+    if _campus_forbidden(club):
+        abort(404)
     if current_user.membership_for(club.id):
         message, tone = "You are already a member of this club.", "info"
     else:
@@ -156,6 +185,8 @@ def join(club_id: int):
 @login_required
 def leave(club_id: int):
     club = get_club_or_404(club_id)
+    if _campus_forbidden(club):
+        abort(404)
     membership = current_user.membership_for(club.id)
     if not membership:
         message, tone = "You are not a member of this club.", "info"
@@ -227,34 +258,6 @@ def change_role(club_id: int, membership_id: int):
         db.session.commit()
         flash("Member role updated.", "success")
     return redirect(url_for("clubs.detail", club_id=club.id))
-
-
-@clubs_bp.post("/<int:club_id>/events")
-@login_required
-def create_event(club_id: int):
-    club = require_officer(club_id)
-    form = EventForm()
-    if form.validate_on_submit():
-        event = Event(
-            club_id=club.id,
-            title=form.title.data.strip(),
-            description=(form.description.data or "").strip(),
-            start_at=form.start_at.data,
-            end_at=form.end_at.data,
-            location=(form.location.data or "").strip(),
-            category=(form.category.data or club.category).strip(),
-            created_by_id=current_user.id,
-        )
-        db.session.add(event)
-        db.session.commit()
-        notify_event(event)
-        db.session.commit()
-        flash(f"{event.title} is live. SMS and calendar notifications were queued.", "success")
-        return redirect(url_for("clubs.detail", club_id=club.id))
-    for errors in form.errors.values():
-        for error in errors:
-            flash(error, "error")
-    return render_template("clubs/detail.html", **_club_detail_context(club), officer_view=True)
 
 
 @clubs_bp.post("/<int:club_id>/announcements")

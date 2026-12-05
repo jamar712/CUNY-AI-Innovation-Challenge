@@ -38,8 +38,9 @@ def test_officer_creates_event_and_notifications(officer_client, app):
     start = (datetime.now() + timedelta(days=4)).strftime("%Y-%m-%dT18:00")
     end = (datetime.now() + timedelta(days=4)).strftime("%Y-%m-%dT20:00")
     response = officer_client.post(
-        "/clubs/1/events",
+        "/officer/events/new",
         data={
+            "club_id": 1,
             "title": "Integration Test Event",
             "description": "Event created by the test suite.",
             "start_at": start,
@@ -51,11 +52,31 @@ def test_officer_creates_event_and_notifications(officer_client, app):
     )
     assert response.status_code == 200
     assert b"Integration Test Event" in response.data
+    assert b"Printable flyer" in response.data
     with app.app_context():
         event = db.session.scalar(select(Event).where(Event.title == "Integration Test Event"))
         assert event is not None
         assert db.session.query(Notification).filter_by(event_id=event.id, channel="SMS").count() >= 1
         assert db.session.query(Notification).filter_by(event_id=event.id, channel="CALENDAR_EMAIL").count() >= 1
+
+
+def test_officer_can_print_event_flyer(officer_client, app):
+    response = officer_client.get("/events/1/flyer")
+    assert response.status_code == 200
+    assert b"BMCC Welcome Club Mixer" in response.data
+    assert b"Print flyer" in response.data
+    with app.app_context():
+        assert db.session.get(Event, 1) is not None
+
+    detail = officer_client.get("/events/1")
+    assert b"Printable flyer" in detail.data
+
+
+def test_member_cannot_print_event_flyer(member_client):
+    response = member_client.get("/events/1/flyer")
+    assert response.status_code == 403
+    detail = member_client.get("/events/1")
+    assert b"Printable flyer" not in detail.data
 
 
 def test_officer_creates_announcement(officer_client, app):

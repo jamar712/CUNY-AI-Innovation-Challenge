@@ -17,7 +17,7 @@ Graduate and professional schools in the directory are excluded from the campus 
 
 ## Seed dataset
 
-`app/seed_data/cuny_clubs.py` contains the selected names. Duplicate directory rows and obvious typos are normalized for display. Descriptions, meeting schedules, locations, categories, emojis, and artwork are generated demo data because the directory does not provide those fields.
+`app/seed_data/cuny_clubs.py` contains the selected names. Duplicate directory rows and obvious typos are normalized for display. Descriptions, meeting schedules, locations, categories, and artwork are generated demo data because the directory does not provide those fields.
 
 ### BMCC requirement
 
@@ -71,5 +71,17 @@ The BMCC demo includes the requested clubs:
 
 ## Images and flyer fixture
 
-- Club/campus artwork is locally generated SVG in `app/static/images/`.
+- Club artwork is locally generated SVG in `app/static/images/` unless a club-specific logo is configured.
 - `tests/fixtures/sample_flyer.png` is a generated flyer used for OCR and review-flow tests.
+
+## Campus hero photographs
+
+Campus hero photographs are locally stored in `app/static/images/campuses/` and were downloaded from Wikimedia Commons. Each image is resized for web use. Author, license, and source links are recorded in `app/campus_images.py` and shown on the in-app Photo Credits page.
+
+The 19 landscape campus photos use CC BY, CC BY-SA, CC0, or public-domain licenses. Attribution is provided in the app and each card links back to its Wikimedia Commons file page.
+
+## Club logos
+
+Nineteen clubs use logo crops supplied in the CUNY ClubHub logo boards. The trimmed PNG files live in `app/static/images/club-logos/` and are mapped to their clubs in `CLUB_IMAGE_OVERRIDES` in `app/seed.py`.
+
+Source boards are stored in `data/source/` for reference.

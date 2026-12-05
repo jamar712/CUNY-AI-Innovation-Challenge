@@ -70,13 +70,49 @@
 | Python package compatibility | Pinned requirements and tests |
 
 ### Campus selection (2026-12-04)
-- [x] Added 19 undergraduate CUNY colleges plus All CUNY.
+- [x] Added 19 undergraduate CUNY colleges.
 - [x] Added Carbon-aligned searchable campus dropdown with keyboard and mobile support.
 - [x] Persisted campus selection to user preferences with safe SQLite schema upgrade.
 - [x] Filtered the dashboard, Discover, recommendations, and events by selected campus.
 - [x] Seeded six curated clubs for every undergraduate college (114 total).
 - [x] Added campus officer/member demo accounts, campus events, and announcements.
 - [x] Added campus selection and seed-data tests.
+
+### Campus hero photos (2026-12-04)
+- [x] Downloaded and optimized 19 landscape campus photos from Wikimedia Commons.
+- [x] Added selected-campus hero photos with local fallback and campus-specific credits.
+- [x] Added Photo Credits page with author, license, and Commons source links.
+- [x] Removed the All CUNY option so every session is scoped to a selected college.
+- [x] Added hero-image, asset, attribution, and invalid-ALL tests.
+
+### Club logos (2026-12-04)
+- [x] Cropped 19 club-specific logos from the supplied logo boards.
+- [x] Mapped logos to matching BMCC, Baruch, CCNY, and Bronx clubs.
+- [x] Applied logo overrides to existing demo data without resetting the database.
+- [x] Added contain-fit styling for logo artwork across cards, events, and club detail pages.
+- [x] Added logo mapping and asset tests.
+
+### Campus color themes (2026-12-04)
+- [x] Added 19 campus palettes with accessible action colors.
+- [x] Applied campus themes to buttons, links, chips, focus states, hero gradients, and detail heroes.
+- [x] Tinted the desktop and mobile sidebar with dark campus-color blends.
+- [x] Added contrast checks and campus-driven theme tests.
+
+### Administration workspace and advisors (2026-12-04)
+- [x] Restricted administrators to the Administration workspace.
+- [x] Added pending Club requests and Approved clubs views.
+- [x] Added club location and staff advisor tracking.
+- [x] Added required advisor name/email fields to club creation and editing.
+- [x] Added SQLite upgrades for advisor fields.
+- [x] Added admin access, advisor, and approved-club tests.
+
+### Admin club approval (2026-12-04)
+- [x] Added a global CUNY Administrator role and admin-only navigation.
+- [x] Added pending/approved/denied club status with SQLite schema upgrades.
+- [x] Added the **Club requests** review queue with requester usernames and approve/deny actions.
+- [x] Hidden pending and denied clubs from Discover, recommendations, and public event listings.
+- [x] Added in-app approval/rejection notifications for club creators.
+- [x] Added admin, approval, visibility, and notification tests.
 
 ### Copy and grammar pass (2026-12-04)
 - [x] Corrected in-app labels, flash messages, and empty states.

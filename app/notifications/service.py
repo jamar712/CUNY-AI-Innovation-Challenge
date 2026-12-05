@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from flask import current_app, url_for
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from ..extensions import db
 from ..models import (
@@ -128,6 +128,19 @@ def notify_announcement(announcement) -> int:
     return count
 
 
+def notify_club_decision(club, approved: bool) -> None:
+    creator = club.creator
+    if not creator:
+        return
+    if approved:
+        title = f"Club approved: {club.name}"
+        body = f"{club.name} was approved and is now visible in Discover."
+    else:
+        title = f"Club not approved: {club.name}"
+        body = f"{club.name} was reviewed and was not approved."
+    _create(creator, club, "club", "IN_APP", title, body)
+
+
 def unread_count(user) -> int:
     return db.session.scalar(
         select(func.count(Notification.id)).where(
@@ -149,4 +162,9 @@ def mark_all_read(user) -> None:
         .where(Notification.user_id == user.id, Notification.read_at.is_(None))
         .values(read_at=utcnow())
     )
+    db.session.commit()
+
+
+def clear_all_notifications(user) -> None:
+    db.session.execute(delete(Notification).where(Notification.user_id == user.id))
     db.session.commit()

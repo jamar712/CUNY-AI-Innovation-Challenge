@@ -35,7 +35,7 @@ The app runs locally with seeded demo data. External SMS/email/calendar APIs are
 
 ## Campus selection and Carbon alignment
 
-- Added all 19 undergraduate CUNY colleges plus All CUNY.
+- Added all 19 undergraduate CUNY colleges.
 - Implemented a custom Carbon-aligned searchable dropdown in the topbar.
 - Persisted campus selection to user preferences with an idempotent SQLite schema upgrade.
 - Filtered the dashboard, Discover, recommendations, and events by selected campus.

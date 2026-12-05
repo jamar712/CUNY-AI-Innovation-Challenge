@@ -7,9 +7,11 @@ from flask_login import current_user, login_required
 from sqlalchemy import select
 
 from .ai.analytics import category_coverage, club_health
-from .cuny import ALL_CAMPUS, campus_full_name, campus_label, is_valid_campus
+from .campus_images import CAMPUS_PHOTO_CREDITS
+from .cuny import campus_full_name, campus_label, is_valid_campus, resolved_campus
 from .extensions import db
-from .forms import AvailabilityForm, ProfilePreferencesForm
+from .auth.security_questions import set_security_answers
+from .forms import AvailabilityForm, ProfilePreferencesForm, ProfileSecurityForm
 from .models import AvailabilityWindow, Club, EventRsvp
 from .services import (
     availability_windows,
@@ -31,7 +33,7 @@ main_bp = Blueprint("main", __name__)
 @login_required
 def dashboard():
     preferences = ensure_preferences(current_user)
-    selected = preferences.campus or "BMCC"
+    selected = resolved_campus(preferences.campus)
     campus_ids = campus_club_ids(selected)
     recommendations = recommend(current_user, top_n=3, campus=selected)
     upcoming = upcoming_events(campus_ids, limit=6)
@@ -70,8 +72,8 @@ def discover():
     preferences = ensure_preferences(current_user)
     query = request.args.get("q", "")
     category = request.args.get("category", "")
-    campus = preferences.campus or "BMCC"
-    campus_filter = "" if campus == ALL_CAMPUS else campus
+    campus = resolved_campus(preferences.campus)
+    campus_filter = campus
     sort = request.args.get("sort", "match")
     only_mine = request.args.get("my") == "1"
     clubs = search_clubs(query, category, campus_filter, sort)
@@ -105,7 +107,7 @@ def discover():
 @login_required
 def recommendations():
     preferences = ensure_preferences(current_user)
-    results = recommend(current_user, top_n=8, campus=preferences.campus)
+    results = recommend(current_user, top_n=8, campus=resolved_campus(preferences.campus))
     return render_template(
         "recommendations.html",
         recommendations=results,
@@ -124,7 +126,7 @@ def preferences():
         preferences.free_text = form.free_text.data or ""
         preferences.commitment = form.commitment.data
         preferences.meeting_style = form.meeting_style.data
-        if is_valid_campus(form.campus.data):
+        if not preferences.campus_locked and is_valid_campus(form.campus.data):
             preferences.campus = form.campus.data
         db.session.commit()
         flash("Preferences saved. Your recommendations have been refreshed.", "success")
@@ -141,6 +143,9 @@ def preferences():
 @login_required
 def set_campus():
     preferences = ensure_preferences(current_user)
+    if preferences.campus_locked:
+        flash("Your CUNY college is locked to your registration campus.", "error")
+        return redirect(safe_next_url(request.form.get("next")))
     campus = (request.form.get("campus") or "").strip()
     next_url = safe_next_url(request.form.get("next"))
     if not is_valid_campus(campus):
@@ -148,12 +153,42 @@ def set_campus():
         return redirect(next_url)
     preferences.campus = campus
     db.session.commit()
-    if campus == ALL_CAMPUS:
-        label = "All CUNY colleges"
-    else:
-        label = campus_full_name(campus)
-    flash(f"Campus changed to {label}.", "success")
+    flash(f"Campus changed to {campus_full_name(campus)}.", "success")
     return redirect(next_url)
+
+
+@main_bp.route("/profile/security", methods=["GET", "POST"])
+@login_required
+def account_security():
+    form = ProfileSecurityForm()
+    if request.method == "GET":
+        for index, answer in enumerate(current_user.security_answers, start=1):
+            getattr(form, f"question_{index}").data = answer.question_key
+    if form.validate_on_submit():
+        set_security_answers(
+            current_user,
+            [form.question_1.data, form.question_2.data, form.question_3.data],
+            [form.answer_1.data, form.answer_2.data, form.answer_3.data],
+        )
+        db.session.commit()
+        flash("Your password recovery questions were updated.", "success")
+        return redirect(url_for("main.preferences"))
+    return render_template("security.html", form=form)
+
+
+@main_bp.get("/credits")
+@login_required
+def credits():
+    photos = [
+        {
+            "code": code,
+            "label": campus_label(code),
+            "full": campus_full_name(code),
+            **photo,
+        }
+        for code, photo in CAMPUS_PHOTO_CREDITS.items()
+    ]
+    return render_template("credits.html", photos=photos)
 
 
 @main_bp.post("/profile/availability")

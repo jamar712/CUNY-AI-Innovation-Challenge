@@ -13,7 +13,7 @@
   <script src="{{ url_for('static', filename='vendor/htmx.min.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
-<body class="app-body">
+<body class="app-body" data-campus="{{ selected_campus }}" style="{{ campus_theme_style }}">
 <cds-skip-to-content href="#main-content">Skip to main content</cds-skip-to-content>
 {% include "components/_sprite.html" %}
 {% from "components/_ui.html" import icon, avatar, csrf_field %}
@@ -29,6 +29,7 @@
     </div>
 
     <nav class="side-nav" aria-label="Main navigation">
+      {% if not current_user.is_admin %}
       <a class="nav-item {{ 'is-active' if request.endpoint == 'main.dashboard' }}" href="{{ url_for('main.dashboard') }}">
         {{ icon('home') }}<span>Home</span>
       </a>
@@ -56,6 +57,9 @@
         <a class="nav-item {{ 'is-active' if request.endpoint == 'officer.tools' }}" href="{{ url_for('officer.tools') }}">
           {{ icon('shield') }}<span>Officer Dashboard</span>
         </a>
+        <a class="nav-item {{ 'is-active' if request.endpoint == 'officer.create_event' }}" href="{{ url_for('officer.create_event') }}">
+          {{ icon('plus') }}<span>Create Event</span>
+        </a>
         <a class="nav-item {{ 'is-active' if request.endpoint == 'officer.flyers' or request.endpoint == 'officer.review' }}" href="{{ url_for('officer.flyers') }}">
           {{ icon('wand') }}<span>Upload Flyer (AI)</span>
         </a>
@@ -67,14 +71,29 @@
         </a>
       </div>
       {% endif %}
+      {% endif %}
+
+      {% if current_user.is_admin %}
+      <div class="nav-section">
+        <span class="nav-section-label">Administration</span>
+        <a class="nav-item {{ 'is-active' if request.endpoint == 'admin.club_requests' }}" href="{{ url_for('admin.club_requests') }}">
+          {{ icon('shield') }}<span>Club Requests</span>
+          <span class="nav-count nav-count-alert {{ 'is-zero' if not pending_club_count else '' }}">{{ pending_club_count }}</span>
+        </a>
+        <a class="nav-item {{ 'is-active' if request.endpoint == 'admin.approved_clubs' }}" href="{{ url_for('admin.approved_clubs') }}">
+          {{ icon('check-circle') }}<span>Approved Clubs</span>
+          <span class="nav-count {{ 'is-zero' if not approved_club_count else '' }}">{{ approved_club_count }}</span>
+        </a>
+      </div>
+      {% endif %}
     </nav>
 
     <div class="sidebar-footer">
-      <a class="profile-chip" href="{{ url_for('main.preferences') }}">
+      <a class="profile-chip" href="{{ url_for('admin.club_requests') if current_user.is_admin else url_for('main.preferences') }}">
         {{ avatar(current_user, 'sm') }}
         <span class="profile-copy">
           <strong>{{ current_user.display_name }}</strong>
-          <small>{{ 'Club Officer' if officer_club_count else 'Student' }}</small>
+          <small>{{ 'CUNY Administrator' if current_user.is_admin else ('Club Officer' if officer_club_count else 'Student') }}</small>
         </span>
         {{ icon('chevron-right', 16) }}
       </a>
@@ -82,6 +101,9 @@
         {{ csrf_field() }}
         <button class="icon-text-button" type="submit">{{ icon('logout', 17) }} Sign out</button>
       </form>
+      {% if not current_user.is_admin %}
+      <a class="sidebar-credit" href="{{ url_for('main.credits') }}">Photo credits</a>
+      {% endif %}
     </div>
   </aside>
 
@@ -90,12 +112,15 @@
   <div class="app-main">
     <header class="topbar">
       <button class="mobile-menu" type="button" data-sidebar-toggle aria-label="Open navigation">{{ icon('menu') }}</button>
+      {% if not current_user.is_admin %}
       <form class="global-search" action="{{ url_for('main.discover') }}" method="get" role="search">
         {{ icon('search', 19) }}
         <input type="search" name="q" placeholder="Search clubs, events, or campus opportunities..." value="{{ request.args.get('q', '') if request.endpoint == 'main.discover' else '' }}" aria-label="Search">
         <kbd>⌘ K</kbd>
       </form>
+      {% endif %}
       <div class="topbar-actions">
+        {% if not current_user.is_admin %}
         {% include "components/_campus_picker.html" %}
         <div class="notification-wrap">
           <button class="icon-button bell-button" type="button" id="notificationButton"
@@ -106,7 +131,8 @@
           </button>
           <div class="notification-popover" id="notificationPanel"></div>
         </div>
-        <a class="topbar-profile" href="{{ url_for('main.preferences') }}">{{ avatar(current_user, 'sm') }}</a>
+        {% endif %}
+        <a class="topbar-profile" href="{{ url_for('admin.club_requests') if current_user.is_admin else url_for('main.preferences') }}">{{ avatar(current_user, 'sm') }}</a>
       </div>
     </header>
 
@@ -116,6 +142,7 @@
   </div>
 </div>
 
+{% if not current_user.is_admin %}
 <nav class="mobile-nav" aria-label="Mobile navigation">
   <a class="{{ 'is-active' if request.endpoint == 'main.dashboard' }}" href="{{ url_for('main.dashboard') }}">{{ icon('home') }}<span>Home</span></a>
   <a class="{{ 'is-active' if request.endpoint == 'main.discover' }}" href="{{ url_for('main.discover') }}">{{ icon('compass') }}<span>Discover</span></a>
@@ -123,6 +150,7 @@
   <a class="{{ 'is-active' if request.endpoint and request.endpoint.startswith('clubs.') }}" href="{{ url_for('main.discover', my='1') }}">{{ icon('users') }}<span>My Clubs</span></a>
   <a class="{{ 'is-active' if request.endpoint and request.endpoint.startswith('notifications.') }}" href="{{ url_for('notifications.index') }}">{{ icon('bell') }}<span>Alerts</span>{% if unread_notification_count %}<i class="mobile-dot"></i>{% endif %}</a>
 </nav>
+{% endif %}
 
 <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true">
   {% for category, message in get_flashed_messages(with_categories=true) %}

@@ -13,6 +13,10 @@ from .utils import day_label, format_date, format_time
 ROLE_MEMBER = "MEMBER"
 ROLE_OFFICER = "OFFICER"
 
+CLUB_PENDING = "PENDING"
+CLUB_APPROVED = "APPROVED"
+CLUB_DENIED = "DENIED"
+
 
 def utcnow() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
@@ -30,6 +34,7 @@ class User(UserMixin, TimestampMixin, db.Model):
     username_key = db.Column(db.String(32), unique=True, nullable=False, index=True)
     display_name = db.Column(db.String(80), nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
+    is_admin = db.Column(db.Boolean, default=False, nullable=False, index=True)
 
     preferences = db.relationship(
         "UserPreference", back_populates="user", uselist=False, cascade="all, delete-orphan"
@@ -42,6 +47,13 @@ class User(UserMixin, TimestampMixin, db.Model):
     )
     memberships = db.relationship(
         "Membership", back_populates="user", cascade="all, delete-orphan", lazy="selectin"
+    )
+    security_answers = db.relationship(
+        "SecurityAnswer",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        order_by="SecurityAnswer.position",
+        lazy="selectin",
     )
     rsvps = db.relationship(
         "EventRsvp", back_populates="user", cascade="all, delete-orphan", lazy="selectin"
@@ -98,6 +110,7 @@ class UserPreference(db.Model):
     meeting_style = db.Column(db.String(40), default="Either", nullable=False)
     timezone = db.Column(db.String(64), default="America/New_York", nullable=False)
     campus = db.Column(db.String(80), default="BMCC", nullable=False, index=True)
+    campus_locked = db.Column(db.Boolean, default=False, nullable=False)
 
     user = db.relationship("User", back_populates="preferences")
     availability_windows = db.relationship(
@@ -122,6 +135,19 @@ class UserPreference(db.Model):
         from .cuny import campus_full_name
 
         return campus_full_name(self.campus, "Borough of Manhattan Community College")
+
+
+class SecurityAnswer(db.Model):
+    __tablename__ = "security_answers"
+    __table_args__ = (db.UniqueConstraint("user_id", "position", name="uq_security_user_position"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    position = db.Column(db.Integer, nullable=False)
+    question_key = db.Column(db.String(64), nullable=False)
+    answer_hash = db.Column(db.String(255), nullable=False)
+
+    user = db.relationship("User", back_populates="security_answers")
 
 
 class AvailabilityWindow(db.Model):
@@ -157,10 +183,19 @@ class Club(TimestampMixin, db.Model):
     meeting_end = db.Column(db.Time, default=time(20, 0), nullable=False)
     location = db.Column(db.String(160), default="", nullable=False)
     contact_email = db.Column(db.String(160), default="", nullable=False)
-    emoji = db.Column(db.String(16), default="💡", nullable=False)
+    advisor_name = db.Column(db.String(120), default="", nullable=False)
+    advisor_email = db.Column(db.String(160), default="", nullable=False)
+    advisor_department = db.Column(db.String(120), default="", nullable=False)
+    emoji = db.Column(db.String(16), default="", nullable=False)
     accent = db.Column(db.String(16), default="#0b63f6", nullable=False)
     image = db.Column(db.String(160), default="", nullable=False)
     created_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    approval_status = db.Column(db.String(16), default=CLUB_APPROVED, nullable=False, index=True)
+    reviewed_at = db.Column(db.DateTime, nullable=True)
+    reviewed_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+
+    creator = db.relationship("User", foreign_keys=[created_by_id])
+    reviewer = db.relationship("User", foreign_keys=[reviewed_by_id])
 
     memberships = db.relationship(
         "Membership", back_populates="club", cascade="all, delete-orphan", lazy="selectin"
@@ -175,6 +210,18 @@ class Club(TimestampMixin, db.Model):
         order_by="Announcement.created_at.desc()",
         lazy="selectin",
     )
+
+    @property
+    def is_approved(self) -> bool:
+        return self.approval_status == CLUB_APPROVED
+
+    @property
+    def is_pending(self) -> bool:
+        return self.approval_status == CLUB_PENDING
+
+    @property
+    def is_denied(self) -> bool:
+        return self.approval_status == CLUB_DENIED
 
     @property
     def member_count(self) -> int:

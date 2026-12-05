@@ -29,20 +29,44 @@
       {{ form.description(class_="input textarea", rows=4, placeholder="What does the club do? Who should join?") }}
       {% for error in form.description.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
     </label>
-    <div class="form-grid-3">
+    <div class="form-grid-2">
       <label class="field">
         <span class="field-label">Campus</span>
+        {% if campus_locked %}
+        <input type="hidden" name="campus" value="{{ form.campus.data or selected_campus }}">
+        <span class="input readonly-input">{{ selected_campus_full_name }}</span>
+        <span class="field-hint">Your club will use the CUNY college locked to your account.</span>
+        {% else %}
         {{ form.campus(class_="input") }}
-      </label>
-      <label class="field">
-        <span class="field-label">Emoji</span>
-        {{ form.emoji(class_="input", maxlength=8) }}
+        {% endif %}
       </label>
       <label class="field">
         <span class="field-label">Accent color</span>
         {{ form.accent(class_="input", type="color") }}
       </label>
     </div>
+  </div>
+
+  <div class="form-section">
+    <h2>Staff advisor</h2>
+    <p class="form-help">Add the CUNY staff or faculty advisor who will support this club.</p>
+    <div class="form-grid-2">
+      <label class="field">
+        <span class="field-label">Advisor name</span>
+        {{ form.advisor_name(class_="input", placeholder="Full name") }}
+        {% for error in form.advisor_name.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </label>
+      <label class="field">
+        <span class="field-label">Advisor email</span>
+        {{ form.advisor_email(class_="input", placeholder="advisor@cuny.edu") }}
+        {% for error in form.advisor_email.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </label>
+    </div>
+    <label class="field">
+      <span class="field-label">Department or title <span class="optional">Optional</span></span>
+      {{ form.advisor_department(class_="input", placeholder="e.g. Student Affairs") }}
+      {% for error in form.advisor_department.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+    </label>
   </div>
 
   <div class="form-section">

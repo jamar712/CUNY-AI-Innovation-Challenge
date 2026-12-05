@@ -116,16 +116,6 @@
     }
   });
 
-  // Demo account fillers
-  document.querySelectorAll("[data-fill-username]").forEach((button) => {
-    button.addEventListener("click", function () {
-      const username = document.querySelector('input[name="username"]');
-      const password = document.querySelector('input[name="password"]');
-      if (username) username.value = button.dataset.fillUsername || "";
-      if (password) password.value = button.dataset.fillPassword || "";
-      password?.focus();
-    });
-  });
 
   // Search shortcut
   document.addEventListener("keydown", function (event) {

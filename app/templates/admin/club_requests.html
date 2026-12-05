@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "components/_ui.html" import icon, empty_state, csrf_field %}
+{% block title %}Club requests · CUNY ClubHub{% endblock %}
+{% block content %}
+<div class="page-heading split-heading">
+  <div>
+    <p class="eyebrow">{{ icon('shield', 14) }} Administration</p>
+    <h1>Club requests</h1>
+    <p>Review new club submissions before they appear in Discover.</p>
+  </div>
+  <span class="campus-context-chip">{{ icon('clock', 14) }} {{ clubs|length }} pending</span>
+</div>
+
+{% include "admin/_nav.html" %}
+
+{% if clubs %}
+<div class="admin-request-list">
+  {% for club in clubs %}
+  <article class="panel admin-request-card">
+    <div class="admin-request-main">
+      <div class="admin-request-title">
+        {% if club.image %}
+        <span class="admin-request-logo"><img src="{{ url_for('static', filename=club.image) }}" alt=""></span>
+        {% endif %}
+        <div>
+          <div class="tag-row">
+            <span class="tag">{{ club.category }}</span>
+            <span class="tag">{{ club.campus_label }}</span>
+          </div>
+          <h2>{{ club.name }}</h2>
+          <p>{{ club.description }}</p>
+        </div>
+      </div>
+      <div class="admin-request-meta">
+        <span><strong>Requested by</strong> @{{ club.creator.username if club.creator else 'unknown' }}</span>
+        <span><strong>Submitted</strong> {{ club.created_at|relative }}</span>
+        <span><strong>Meetings</strong> {{ club.meeting_label }}</span>
+        <span><strong>Location</strong> {{ club.location or 'TBD' }}</span>
+        <span><strong>Advisor</strong> {{ club.advisor_name or 'Not recorded' }}{% if club.advisor_email %} · {{ club.advisor_email }}{% endif %}</span>
+        {% if club.advisor_department %}<span><strong>Department</strong> {{ club.advisor_department }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="admin-request-actions">
+      <form method="post" action="{{ url_for('admin.approve_club', club_id=club.id) }}">
+        {{ csrf_field() }}
+        <button class="button button-primary" type="submit">{{ icon('check', 16) }} Approve</button>
+      </form>
+      <form method="post" action="{{ url_for('admin.deny_club', club_id=club.id) }}" data-confirm="Deny {{ club.name }}?">
+        {{ csrf_field() }}
+        <button class="button button-ghost danger-text" type="submit">{{ icon('x', 16) }} Deny</button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="panel">
+  {{ empty_state('No pending club requests', 'New club submissions will appear here for review.', 'shield') }}
+</section>
+{% endif %}
+{% endblock %}

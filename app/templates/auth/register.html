@@ -5,7 +5,7 @@
 <div class="auth-card-head">
   <span class="auth-icon-badge">{{ icon('user', 22) }}</span>
   <h2>Create your account</h2>
-  <p>Choose a unique username and a password. No email address is required.</p>
+  <p>Choose your CUNY college, a username, and a password. No email address is required.</p>
 </div>
 
 <form method="post" class="stack-form" novalidate>
@@ -20,6 +20,12 @@
     {{ form.username(class_="input", placeholder="3–20 letters, numbers, _ or -", autocomplete="username", autofocus=true) }}
     {% for error in form.username.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
   </label>
+  <label class="field">
+    <span class="field-label">CUNY college</span>
+    {{ form.campus(class_="input") }}
+    {% for error in form.campus.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+    <span class="field-hint">Your account will be limited to this college’s clubs and events.</span>
+  </label>
   <div class="form-grid-2">
     <label class="field">
       <span class="field-label">Password</span>
@@ -32,6 +38,26 @@
       {% for error in form.confirm_password.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
     </label>
   </div>
+
+  <div class="security-question-block">
+    <h3>Password recovery</h3>
+    <p class="form-help">Choose three different questions. Answers are case-insensitive and stored only as secure hashes.</p>
+    {% for index in [1, 2, 3] %}
+    <div class="form-grid-2">
+      <label class="field">
+        <span class="field-label">Question {{ index }}</span>
+        {{ form['question_' ~ index](class_="input") }}
+        {% for error in form['question_' ~ index].errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </label>
+      <label class="field">
+        <span class="field-label">Answer {{ index }}</span>
+        {{ form['answer_' ~ index](class_="input", autocomplete="off") }}
+        {% for error in form['answer_' ~ index].errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </label>
+    </div>
+    {% endfor %}
+  </div>
+
   <cds-button class="carbon-auth-button" type="submit" kind="primary" size="lg">Create account</cds-button>
 </form>
 

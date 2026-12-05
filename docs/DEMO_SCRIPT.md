@@ -7,6 +7,7 @@
 
 | Role | Username | Password |
 |---|---|---|
+| Administrator | `admin` | `Admin123!` |
 | Officer | `officer` | `Officer123!` |
 | Member | `member` | `Member123!` |
 
@@ -21,7 +22,7 @@
 1. Click the **Campus** dropdown in the topbar.
 2. Search for a college, for example **Hunter**, and select it.
 3. Show how the dashboard and Discover filter to Hunter clubs.
-4. Reopen the picker and choose **All CUNY** to show cross-campus content.
+4. Reopen the picker and choose a different college to show the dashboard update.
 5. Reload the page to prove the selection persists.
 
 ## 3. Student dashboard (60 seconds)
@@ -40,6 +41,14 @@ Talking point:
 2. Search or filter by category/campus.
 3. Click **Join** on a club. The card updates without a full page reload.
 4. Open **My Clubs** to show the membership.
+
+## 4b. Club approval (45 seconds)
+
+1. Sign in as `member` and create a club from **Create Club**.
+2. Point out the pending-approval notice and that the club is absent from Discover.
+3. Sign in as `admin`; the account opens directly to the Administration-only workspace. Open **Club requests** and approve the club.
+4. Open **Approved clubs** to show tracked campus, location, and staff advisor details.
+4. Return to the member account and show the approval notification and the club now appearing in Discover.
 
 ## 5. RSVP and calendar (45 seconds)
 

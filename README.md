@@ -1,6 +1,6 @@
 # CUNY ClubHub
 
-An AI-powered CUNY club and event discovery platform built for the CUNY AI Innovation Challenge. CUNY ClubHub helps students discover clubs, check schedule compatibility, RSVP to events, and receive SMS-first notifications. Club officers can manage clubs, publish events and announcements, extract event details from flyers with local OCR, and review engagement analytics.
+An AI-powered CUNY club and event discovery platform built for the CUNY AI Innovation Challenge. CUNY ClubHub helps students discover clubs, check schedule compatibility, RSVP to events, and receive SMS-first notifications. Club officers can manage clubs, publish events and announcements, extract event details from flyers with local OCR, and review engagement analytics. CUNY administrators review new club requests before clubs appear in Discover.
 
 ## Stack
 
@@ -21,11 +21,17 @@ No Java, Maven, Spring, PostgreSQL, or separate AI microservice is required.
 ## Features
 
 - Username + password registration and login; no email is required to create an account.
-- Carbon-aligned, searchable CUNY college picker in the topbar with 19 undergraduate colleges plus an All CUNY view.
+- Registration requires the student?s CUNY college and three security questions.
+- New student accounts are locked to their registration campus; demo accounts remain switchable.
+- Password recovery uses three hashed security answers; no email or phone is required.
+- Campus-locked student accounts show their CUNY college as a read-only label; demo accounts keep the searchable picker.
 - Selected college persists to the user profile and filters dashboard recommendations, Discover, and events.
 - Six curated demo clubs for every undergraduate CUNY college (114 total), sourced from the CUNY Student Organizations Directory.
 - Per-club roles: every account can be a **Member** of one club and an **Officer** of another.
-- Officer-only event creation, announcements, roster management, outbox, and analytics.
+- Global **CUNY Administrator** role for reviewing and approving club requests.
+- Officer-only event creation, announcements, roster management, outbox, analytics, and printable event flyers.
+- Administrator-only **Club requests** and **Approved clubs** sections with approve/deny actions, creator notifications, locations, and staff advisors.
+- Non-admin club submissions collect a required staff advisor name and email.
 - Instant club joining, member rosters, role promotion/demotion, and event RSVPs.
 - Dashboard with live stats, personalized recommendations, events, and schedule summary.
 - Recommendations use synonym-expanded TF-IDF semantic matching, interest overlap, schedule fit, commitment compatibility, and activity signals.
@@ -73,10 +79,15 @@ The app opens at **http://localhost:5000**. The SQLite database is created autom
 
 | Role | Username | Password |
 |---|---|---|
+| Administrator | `admin` | `Admin123!` |
 | Officer | `officer` | `Officer123!` |
 | Member | `member` | `Member123!` |
 
 Additional BMCC members: `jordan` / `Member123!`, `priya` / `Member123!`.
+
+New clubs created by non-admin users remain hidden from Discover until an administrator approves them in **Club requests**. Administrators use a dedicated Administration-only workspace.
+
+Students configure or replace their password-recovery questions from **Preferences ? Account security**.
 
 Every other undergraduate campus has a demo officer and member account:
 
@@ -113,7 +124,7 @@ Copy `.env.example` to `.env` for local overrides. Never commit `.env`.
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Current suite: **42 passed** (auth, roles, campus selection/filtering, copy/pluralization, clubs, events, RSVPs, notifications, calendar, OCR, recommendations, schedule, analytics, flyer review flow).
+Current suite: **61 passed** (auth, roles, campus selection/filtering, admin approval workflow, themes, copy, clubs, events, RSVPs, notifications, calendar, OCR, recommendations, schedule, analytics, flyer review flow).
 
 ## Project structure
 
@@ -127,6 +138,7 @@ CUNY AI Challenge/
 |   |-- forms.py             WTForms + validation
 |   |-- services.py          Shared application queries
 |   |-- main_routes.py       Dashboard, discover, campus, preferences, analytics
+|   |-- admin_routes.py      Administrator club-request review
 |   |-- schema.py            Safe SQLite schema upgrades
 |   |-- auth/                Login, registration, RBAC decorators
 |   |-- clubs/               Club management and memberships

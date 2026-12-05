@@ -39,8 +39,14 @@
         </div>
         <label class="field">
           <span class="field-label">CUNY college</span>
+          {% if campus_locked %}
+          <input type="hidden" name="campus" value="{{ preferences.campus }}">
+          <span class="input readonly-input">{{ preferences.campus_full_name }}</span>
+          <span class="field-hint">Your account is locked to the CUNY college selected at registration.</span>
+          {% else %}
           {{ form.campus(class_="input") }}
           <span class="field-hint">This also sets the campus used across the dashboard, Discover, and events.</span>
+          {% endif %}
         </label>
       </div>
       <div class="form-actions">
@@ -99,6 +105,11 @@
         {% endif %}
       </p>
       {% if officer_club_count %}<a class="button button-soft button-block" href="{{ url_for('officer.tools') }}">Open officer tools</a>{% endif %}
+    </section>
+    <section class="rail-card">
+      <div class="rail-head">{{ icon('lock', 18) }} <h3>Account security</h3></div>
+      <p class="rail-copy">Set three recovery questions so you can reset your password without an email address.</p>
+      <a class="button button-soft button-block" href="{{ url_for('main.account_security') }}">Manage recovery questions</a>
     </section>
   </aside>
 </div>
